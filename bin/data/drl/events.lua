@@ -346,7 +346,15 @@ function generator.events_explosion_tick()
 		if type( data.size ) == "table" then
 			range = math.random( data.size[1], data.size[2] )
 		end
-		level:explosion( c, { range = range, delay = 50, damage = data.dice.. "d6", color = LIGHTRED, sound_id = "barrel.explode", flags = { EFRANDOMCONTENT }, content = data.content } )
+		level:explosion( c, { range = range, delay = 50, damage = data.dice.. "d6", color = LIGHTRED, sound_id = "barrel.explode" } )
+		if data.content then
+			for sc in area.around( c, range ):clamped( level:get_area() ):coords() do
+				if coord.distance( c, sc ) <= range and level:can_spill( sc ) and level:eye_contact( c, sc ) and math.random( 2 ) == 2 then
+					level:set_cell_and_hp( sc, data.content )
+				end
+			end
+			level:recalc_fluids()
+		end
 	end
 end
 

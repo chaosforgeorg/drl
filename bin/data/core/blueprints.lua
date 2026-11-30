@@ -207,6 +207,7 @@ core.register_blueprint "perk"
 	OnLevelUp      = { false, core.TFUNC }, -- Player, Item
 	OnNuked        = { false, core.TFUNC }, -- Level
 	OnHitBeing     = { false, core.TFUNC }, -- Item
+	OnAreaDamage   = { false, core.TFUNC }, -- Item: explosion origin, per cell reached (coord, damage, distance)
 	OnEnter        = { false, core.TFUNC }, -- Item
 	OnEnterLevel   = { false, core.TFUNC }, -- Level, Player, Item
 	OnFired        = { false, core.TFUNC }, -- Being, Item

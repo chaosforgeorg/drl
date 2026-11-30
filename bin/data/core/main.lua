@@ -594,10 +594,6 @@ register_item          = core.register_storage( "items", "item", function( ip )
 			ip.damage_bonus = tonumber(damage_bonus) or 0
 		end
 
-		if ip.explosion and ip.explosion.content then
-			ip.explosion.content = cells[ip.explosion.content].nid
-		end
-
 		if core.options.auto_glow_items then
 			if not ip.glow then
 				if ip.flags[ IF_EXOTIC ] then 

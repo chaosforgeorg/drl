@@ -74,6 +74,8 @@ TLevel = class(TLuaMapNode)
     // destroy hooks run with HookDelay set to aDelay.
     function DamageTile( aCoord : TCoord2D; aDamage : Integer; aDamageType : TDamageType; aDelay : Integer; aFloor : Boolean = True ) : Boolean;
     // aKilledBy, if set, names the player's killer while it resolves.
+    // aItem receives OnAreaDamage for each cell reached; a feature is not
+    // credited as the source of the damage.
     procedure Explosion( aDelay : Integer; aCoord : TCoord2D; aData : TExplosionData; aItem : TItem; aKnockback : TDirection; aDamageMult : Single = 1.0; const aKilledBy : AnsiString = '' );
     procedure Shotgun( aSource, aTarget : TCoord2D; aDamage : TDiceRoll; aDamageMul : Single; aDamageType : TDamageType; aItem : TItem; aDelay : DWord );
     function Respawn( aCoord : TCoord2D ) : TBeing; overload;
@@ -1032,6 +1034,8 @@ var iC            : TCoord2D;
     iPrevKilledBy : AnsiString;
     iPrevMelee    : Boolean;
     iHookDelay    : Integer;
+    iAreaHook     : Boolean;
+    iSource       : TItem;
 
   function ShotContact( aTarget : TCoord2D ) : Boolean;
   var iRay      : TVisionRay;
@@ -1084,8 +1088,12 @@ begin
     iChain.SoundID   := '';
     iChain.Flags     := [];
     iChain.Damage.Reset;
-    iChain.ContentID := 0;
   end;
+
+  // A feature (e.g. a barrel) is where the blast comes from, not a weapon.
+  iSource := aItem;
+  if ( iSource <> nil ) and iSource.isFeature then iSource := nil;
+  iAreaHook := ( aItem <> nil ) and aItem.HasHook( Hook_OnAreaDamage );
 
   iKilledBy := ( aKilledBy <> '' ) and ( not FPlayer.Dying );
   if iKilledBy then
@@ -1165,7 +1173,7 @@ begin
     if iBeing.Flags[ BF_SPLASHIMMUNE ] and ( aCoord <> iTarget.Coord ) then Continue;
     iDamage := iTarget.Damage;
     if ( efSelfHalf in aData.Flags ) and ( iBeing = FActiveBeing ) then iDamage := iDamage div 2;
-    iBeing.ApplyDamage( iDamage, Target_Torso, aData.DamageType, aItem, iTarget.Delay );
+    iBeing.ApplyDamage( iDamage, Target_Torso, aData.DamageType, iSource, iTarget.Delay );
   end;
 
   for iIndex := 0 to iCount - 1 do
@@ -1181,17 +1189,14 @@ begin
         Explosion( iTarget.Delay, iTarget.Coord, iChain, nil, NewDirection( 0 ) );
       DestroyItem( iTarget.Coord );
     end;
-    if ( aData.ContentID <> 0 ) and isEmpty( iTarget.Coord, [ EF_NOITEMS, EF_NOSTAIRS, EF_NOBLOCK, EF_NOHARM ] ) then
-      if ( iTarget.Damage > 20 ) or ( ( efRandomContent in aData.Flags ) and ( FGameRNG.RLongInt( 2 ) = 1 ) ) then
-      begin
-        Cell[ iTarget.Coord ]      := aData.ContentID;
-        HitPoints[ iTarget.Coord ] := FData.Cells[ aData.ContentID ].HP;
-      end;
+    // An earlier callback may have destroyed the item.
+    if iAreaHook and ( not aItem.Dead ) then
+      aItem.CallHook( Hook_OnAreaDamage, [ LuaCoord( iTarget.Coord ), iTarget.Damage, iTarget.Distance ] );
   end;
 
   FHookDelay := iHookDelay;
-  // Rotations derive from neighbours, which the cell holds cover.
-  if aData.ContentID <> 0 then RecalcFluids;
+  // Fluid rotations derive from neighbours, which the hook may have changed.
+  if iAreaHook then RecalcFluids;
 
   if iKilledBy and ( not FPlayer.Dying ) then
     FPlayer.SetKilledBy( iPrevKilledBy, iPrevMelee );
@@ -2083,12 +2088,10 @@ begin
   iTable := iState.ToTable( iTableIndex );
   iData  := Default( TExplosionData );
   ReadExplosion( iLevel.Context.Lua, iTable, iData );
+  iKilledBy := iTable.GetString( 'killed_by', '' );
   iTable.Free;
 
   iSource := iState.ToObjectOrNil(iSourceIndex) as TItem;
-  iKilledBy := '';
-  if iState.IsString(iSourceIndex) then
-    iKilledBy := iState.ToString(iSourceIndex);
   iLevel.Explosion( iLevel.HookDelay + iDelay, iState.ToPosition(2), iData, iSource, NewDirection(0), 1.0, iKilledBy );
   Result := 0;
 end;

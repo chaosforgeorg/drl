@@ -708,10 +708,17 @@ function drl.register_unique_items()
 		explosion  = {
 			delay = 80,
 			color = GREEN,
-			content = "acid",
 		},
 
 		perks = { "perk_uacid" },
+
+		runtime = {
+			OnAreaDamage = function( self, c, damage )
+				if damage > 20 and level:can_spill( c ) then
+					level:set_cell_and_hp( c, "acid" )
+				end
+			end,
+		},
 
 		OnCreate = function( self )
 			self.ammo = 0

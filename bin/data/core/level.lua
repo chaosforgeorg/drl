@@ -403,6 +403,12 @@ function level:summon(t,opt)
 	return last_being
 end
 
+-- Whether a fluid or other floor cell may be spilled at c, e.g. by an
+-- explosion's OnAreaDamage.
+function level:can_spill( c )
+	return self:is_empty( c, { EF_NOITEMS, EF_NOSTAIRS, EF_NOBLOCK, EF_NOHARM } )
+end
+
 -- Drops a new item, applying the difficulty ammo multiplier if it is ammo
 -- (see item.new_ammo). Without a position nothing is created.
 function level:drop_ammo( id, pos, nohazard, anim )

@@ -67,27 +67,28 @@ const
   Hook_OnNuked          = 50; // level
   Hook_OnPreLevelUp     = 51; // player
   Hook_OnLevelUp        = 52; // player, item
+  Hook_OnAreaDamage     = 53; // item (explosion origin; once per cell reached)
 
   // Perk getters
-  Hook_getDamageBonus   = 53; // being, item
-  Hook_getToHitBonus    = 54; // being, item
-  Hook_getShotsBonus    = 55; // being, item
-  Hook_getFireCostBonus = 56; // being, item
-  Hook_getDefenceBonus  = 57; // being, item
-  Hook_getDodgeBonus    = 58; // being, item
-  Hook_getMoveBonus     = 59; // being, item
-  Hook_getBodyBonus     = 60; // being, item
-  Hook_getResistBonus   = 61; // being, item
-  Hook_getDamageMul     = 62; // being, item
-  Hook_getFireCostMul   = 63; // being, item
-  Hook_getAmmoCostMul   = 64; // being, item
-  Hook_getReloadCostMul = 65; // being, item
-  Hook_getGibMul        = 66; // being, item
-  Hook_getGroundDesc    = 67; // item
-  Hook_getLabel         = 68; // level, being, item
-  Hook_getDescription   = 69; // level, being, item
+  Hook_getDamageBonus   = 54; // being, item
+  Hook_getToHitBonus    = 55; // being, item
+  Hook_getShotsBonus    = 56; // being, item
+  Hook_getFireCostBonus = 57; // being, item
+  Hook_getDefenceBonus  = 58; // being, item
+  Hook_getDodgeBonus    = 59; // being, item
+  Hook_getMoveBonus     = 60; // being, item
+  Hook_getBodyBonus     = 61; // being, item
+  Hook_getResistBonus   = 62; // being, item
+  Hook_getDamageMul     = 63; // being, item
+  Hook_getFireCostMul   = 64; // being, item
+  Hook_getAmmoCostMul   = 65; // being, item
+  Hook_getReloadCostMul = 66; // being, item
+  Hook_getGibMul        = 67; // being, item
+  Hook_getGroundDesc    = 68; // item
+  Hook_getLabel         = 69; // level, being, item
+  Hook_getDescription   = 70; // level, being, item
 
-  HookAmount            = 70;
+  HookAmount            = 71;
 
 const AllHooks         : TFlags = [ 0..HookAmount-1 ];
       // Prototype hooks of beings; items call OnCreate by name.
@@ -113,7 +114,7 @@ const HookNames : array[ 0..HookAmount-1 ] of AnsiString = (
       'OnEquipCheck', 'OnEquip', 'OnUnequipCheck', 'OnUnequip',
       'OnUseCheck', 'OnUse', 'OnPreReload', 'OnReload', 'OnAltReload', 'OnDestroy', 'OnEnter',
       'OnEnterLevel', 'OnExitLevel', 'OnCreateBeing', 'OnNuked',
-      'OnPreLevelUp', 'OnLevelUp',
+      'OnPreLevelUp', 'OnLevelUp', 'OnAreaDamage',
       // Perk getters
       'getDamageBonus', 'getToHitBonus', 'getShotsBonus', 'getFireCostBonus',
       'getDefenceBonus', 'getDodgeBonus', 'getMoveBonus', 'getBodyBonus', 'getResistBonus',

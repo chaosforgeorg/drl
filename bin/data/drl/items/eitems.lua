@@ -625,7 +625,14 @@ function drl.register_exotic_items()
 		explosion  = {
 			delay = 80,
 			color = RED,
-			content = "lava",
+		},
+
+		runtime = {
+			OnAreaDamage = function( self, c, damage )
+				if damage > 20 and level:can_spill( c ) then
+					level:set_cell_and_hp( c, "lava" )
+				end
+			end,
 		},
 	}
 

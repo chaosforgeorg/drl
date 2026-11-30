@@ -1267,7 +1267,8 @@ function drl.register_regular_items()
 					damage   = "5d5",
 					color    = RED,
 					sound_id = "barrel.explode",
-				}, "barrel" )
+					killed_by = "barrel",
+				}, self )
 			end,
 		},
 	}
@@ -1299,9 +1300,13 @@ function drl.register_regular_items()
 					color       = GREEN,
 					damage_type = DAMAGE_ACID,
 					sound_id    = "barrel.explode",
-					flags       = { EFRANDOMCONTENT },
-					content     = "acid",
-				}, "barrel" )
+					killed_by   = "barrel",
+				}, self )
+			end,
+			OnAreaDamage = function( self, c, damage )
+				if level:can_spill( c ) and ( damage > 20 or math.random( 2 ) == 2 ) then
+					level:set_cell_and_hp( c, "acid" )
+				end
 			end,
 		},
 	}
@@ -1333,8 +1338,13 @@ function drl.register_regular_items()
 					color       = RED,
 					sound_id    = "barrel.explode",
 					damage_type = DAMAGE_FIRE,
-					content     = "lava",
-				}, "barrel" )
+					killed_by   = "barrel",
+				}, self )
+			end,
+			OnAreaDamage = function( self, c, damage )
+				if damage > 20 and level:can_spill( c ) then
+					level:set_cell_and_hp( c, "lava" )
+				end
 			end,
 		},
 	}

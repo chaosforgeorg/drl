@@ -108,7 +108,7 @@ type
     TStatusEffect   = ( StatusNormal, StatusInvert, StatusRed, StatusGreen, StatusBlue, StatusCyan, StatusMagenta, StatusYellow, StatusGray, StatusWhite );
     TDamageType     = ( Damage_None, Damage_Bullet, Damage_Melee, Damage_Pierce, Damage_Sharpnel, Damage_Acid, Damage_Fire, Damage_Cold, Damage_Poison, Damage_Plasma, Damage_SPlasma, Damage_IgnoreArmor );
     TDamageTypes    = set of TDamageType;
-    TExplosionFlag  = ( efSelfHalf, efSelfKnockback, efSelfSafe, efAfterBlink, efChain, efRandomContent, efNoDistanceDrop, efAlwaysVisible );
+    TExplosionFlag  = ( efSelfHalf, efSelfKnockback, efSelfSafe, efAfterBlink, efChain, efNoDistanceDrop, efAlwaysVisible );
     TKillAnimation  = ( KillAnimDeath, KillAnimRaise, KillAnimTransition );
     TResistance     = ( Resist_Bullet, Resist_Melee, Resist_Shrapnel, Resist_Acid, Resist_Fire, Resist_Plasma, Resist_Cold, Resist_Poison, Resist_Pierce );
 
@@ -193,7 +193,6 @@ type TCellSet = set of Byte;
        Flags      : TExplosionFlags;
        Damage     : TDiceRoll;
        DamageType : TDamageType;
-       ContentID  : Word;
        EmitterID  : Word;
        Knockback  : Integer;
        SoundID    : string[16];
@@ -796,16 +795,6 @@ begin
   aExplosion.Flags      := ExplosionFlagsFromFlags( aTable.getFlags('flags',[]) );
   aExplosion.Damage     := NewDiceRoll( aTable.getString('damage','') );
   aExplosion.DamageType := TDamageType( aTable.getInteger('damage_type',LongInt( DAMAGE_FIRE ) ) );
-  if aTable.IsNumber('content') then
-    aExplosion.ContentID  := aTable.getInteger('content',0)
-  else if aTable.IsString('content') then
-  begin
-    aExplosion.ContentID := aLua.Defines[ aTable.getString( 'content' ) ];
-    if aExplosion.ContentID = 0 then
-      Log( LOGERROR, 'unknown define ('+aTable.getString( 'content' ) +')!' );
-  end
-  else
-    aExplosion.ContentID := 0;
   FillChar( aExplosion.Sprite, SizeOf( TSprite ), 0 );
   ReadSprite( aTable, 'sprite', aExplosion.Sprite );
   if aTable.IsNumber('emitter') then
