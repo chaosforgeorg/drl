@@ -584,7 +584,7 @@ register_ai "mastermind_ai"
 			end
 
 			local moves = {}
-			for c in self.position:around_coords() do
+			for c in coord.around( self.position ) do
 				if player:distance_to(c) == dist and level:is_empty(c, { EF_NOBEINGS, EF_NOBLOCK } ) then
 					table.insert(moves,c:clone())
 				end

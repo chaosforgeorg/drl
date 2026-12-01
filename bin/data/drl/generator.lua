@@ -351,7 +351,7 @@ function generator.place_blob( start, size, cell )
 		table.remove( visit, idx )
 		if level:around( n, cells ) == 8 then
 			level:set_cell( n, cell ) 
-			for c in n:cross_coords() do 
+			for c in coord.cross( n ) do 
 				if level:get_cell( c ) == floor_cell then
 					table.insert( visit, c:clone() )
 				end
@@ -397,7 +397,7 @@ function generator.generate_caves_2_dungeon()
 
 	for c in level:coords( floor_cell, level_area:shrinked(2) ) do
 		if level:cross_around( c, cave_cell ) > 2 then
-			for k in c:cross_coords() do
+			for k in coord.cross( c ) do
 				level:set_cell( k, marker )
 			end
 		end

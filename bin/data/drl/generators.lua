@@ -108,7 +108,7 @@ function drl.register_generators()
 		post_run   = function()
 			local s = level:find_coord("stairs")
 			local p = player.position
-			if s and p:distance( s ) <= player.vision and level:eye_contact( p, s ) then
+			if s and coord.fast_distance( p, s ) <= player.vision and level:eye_contact( p, s ) then
 				ui.msg_feel( "...Oh, there it is. D'oh.")
 			end
 		end,

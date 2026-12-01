@@ -146,8 +146,8 @@ function aitk.flock_seek( self, target )
     local moves = {}
     local dist = self:distance_to( target )
     local block_flag = self.flags[ BF_FLY ] and EF_NOBLOCKFLY or EF_NOBLOCK
-    for c in self.position:around_coords() do
-        if coord.distance(c,target) < dist and level:is_empty( c, { EF_NOBEINGS, block_flag } ) then
+    for c in coord.around( self.position ) do
+        if coord.fast_distance(c,target) < dist and level:is_empty( c, { EF_NOBEINGS, block_flag } ) then
             table.insert( moves,c:clone() )
         end
     end
@@ -624,7 +624,7 @@ function aitk.evade_hunt( self )
     if dist < 4 then
         walk = s + (s - t)
         level:clamp_coord( walk )
-        if coord.distance( t, s ) >= coord.distance( t, walk ) then
+        if coord.fast_distance( t, s ) >= coord.fast_distance( t, walk ) then
             walk = area.around( s, 1 ):random_edge_coord()
         end
     else

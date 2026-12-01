@@ -391,13 +391,8 @@ function generator.maze_dungeon( floor_cell, wall_cell, granularity, tries, minl
 			granularity * math.random( ry ) + maze_area.a.y
 		)
 		if level:get_cell( c ) == floor_cell and level:cross_around( c, floor_cell ) == 4 then
-			local step = coord( 0, 0 )
 			local length = minl + granularity * ( math.random( rl ) - 1 )
-			if math.random( 2 ) == 1 then
-				step.x = math.random(2)*2-3
-			else
-				step.y = math.random(2)*2-3
-			end
+			local step   = coord.CROSS[ math.random( 4 ) ]
 			while maze_area:contains( c + step ) and level:get_cell( c + step ) == floor_cell and length > 0 do
 				level:set_cell( c, wall_cell )
 				c = c + step

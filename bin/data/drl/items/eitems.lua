@@ -1240,7 +1240,7 @@ function drl.register_exotic_items()
 				ui.blink(LIGHTRED,50)
 				local p = being.position
 				for c in area.around( p, 8 ):clamped( level:get_area() ):coords() do
-					if coord.distance( c, p ) <= 8 and level:is_corpse( c ) then
+					if coord.fast_distance( c, p ) <= 8 and level:is_corpse( c ) then
 						level.map[ c ] = "bloodpool"
 						being:play_sound( "gib" )
 						being.hp = math.min( being.hp + 10, being.hpmax * 2 )
@@ -1271,7 +1271,7 @@ function drl.register_exotic_items()
 				ui.blink(YELLOW,50)
 				local p = being.position
 				for c in area.around( p, 8 ):clamped( level:get_area() ):coords() do
-					if coord.distance( c, p ) <= 8 and level:is_corpse( c ) then
+					if coord.fast_distance( c, p ) <= 8 and level:is_corpse( c ) then
 						level.map[ c ] = "bloodpool"
 						being:play_sound( "gib" )
 						level:explosion( c , { range = 3, delay = 50, damage = "7d7", color = RED, sound_id = "barrel.explode", flags = { EFSELFSAFE } }, self )
@@ -1302,7 +1302,7 @@ function drl.register_exotic_items()
 				local p = being.position
 				local count = 0
 				for c in area.around( p, 8 ):clamped( level:get_area() ):coords() do
-					if coord.distance( c, p ) <= 8 and level:is_corpse( c ) then
+					if coord.fast_distance( c, p ) <= 8 and level:is_corpse( c ) then
 						level.map[ c ] = "bloodpool"
 						being:play_sound( "gib" )
 						count = count + 1

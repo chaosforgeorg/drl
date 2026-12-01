@@ -214,7 +214,7 @@ function being:flock_target( range, mind, maxd, parea )
 		if b.id == id and b ~= self and self:in_sight( b ) then
 			local c = b.position
 			if closest then
-				local dist = coord.distance( c, pos )
+				local dist = coord.fast_distance( c, pos )
 				if dist < cdist then
 					closest = c
 					cdist = dist
@@ -222,7 +222,7 @@ function being:flock_target( range, mind, maxd, parea )
 				end
 			else
 				closest = c
-				cdist = coord.distance( c, pos )
+				cdist = coord.fast_distance( c, pos )
 			end
 		end
 	end

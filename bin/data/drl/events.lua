@@ -219,7 +219,7 @@ function drl.register_events()
 				local list = {}
 				local cp = player.position
 				for b in level:beings() do
-					if not b:is_player() and cp:distance( b.position ) > 9 then
+					if not b:is_player() and coord.fast_distance( cp, b.position ) > 9 then
 						table.insert( list, b )
 					end
 				end
@@ -232,7 +232,7 @@ function drl.register_events()
 					c = level:random_empty_coord( { EF_NOBEINGS, EF_NOITEMS, EF_NOSTAIRS, EF_NOBLOCK, EF_NOHARM, EF_NOSPAWN }, near_area )
 					if c == nil then return end
 					count = count + 1
-				until c:distance( cp ) > 2 and level:eye_contact( c, cp )
+				until coord.fast_distance( c, cp ) > 2 and level:eye_contact( c, cp )
 				local b = table.random_pick( list )
 				-- TODO We need a better way to deal with articles.  Removing this one for now.
 				ui.msg( "Suddenly, "..b.name.." appears near you!" )
@@ -349,7 +349,7 @@ function generator.events_explosion_tick()
 		level:explosion( c, { range = range, delay = 50, damage = data.dice.. "d6", color = LIGHTRED, sound_id = "barrel.explode" } )
 		if data.content then
 			for sc in area.around( c, range ):clamped( level:get_area() ):coords() do
-				if coord.distance( c, sc ) <= range and level:can_spill( sc ) and level:eye_contact( c, sc ) and math.random( 2 ) == 2 then
+				if coord.fast_distance( c, sc ) <= range and level:can_spill( sc ) and level:eye_contact( c, sc ) and math.random( 2 ) == 2 then
 					level:set_cell_and_hp( sc, data.content )
 				end
 			end
