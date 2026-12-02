@@ -182,7 +182,7 @@ function generator.generate_lava_dungeon()
 	end
 
 	for i=1,tries do
-		local quad = area.random_subarea( a, coord.random( dim_min, dim_max ) ):clamped( a )
+		local quad = a:random_subarea( coord.random( dim_min, dim_max ) ):clamped( a )
 		quad.a = even_coord( quad.a )
 		quad.b = even_coord( quad.b )
 
@@ -209,13 +209,13 @@ function generator.generate_lava_dungeon()
 	local a = level:get_area():shrinked( 2 )
 	local list = {}
 	for i=1,tries do
-		local quad = area.random_subarea( a, coord.random( dim_min, dim_max ) ):clamped( a )
+		local quad = a:random_subarea( coord.random( dim_min, dim_max ) ):clamped( a )
 		local good = not level:find_coord( wall_nid, quad )
 		if good then
 			level:fill( floor_cell, quad )
 			quad:shrink(1)
 			level:fill( wall_cell, quad )
-			level:set_cell( area.random_inner_edge_coord( quad ), door_cell )
+			level:set_cell( quad:random_inner_edge_coord(), door_cell )
 			quad:shrink(1)
 			level:fill( "crate", quad )
 			generator.add_room( list, quad:expanded() )

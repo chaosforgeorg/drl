@@ -264,11 +264,11 @@ function drl.register_generators()
 		
 			local list = {}
 			for i=1,tries do
-				local room = area.random_subarea( city, coord.random( dim_min, dim_max ) )
+				local room = city:random_subarea( coord.random( dim_min, dim_max ) )
 				if level:scan(room,floor_cell) then
 					room:shrink(1)
 					level:fill( wall_cell, room )
-					level:set_cell( area.random_inner_edge_coord( room ), door_cell )
+					level:set_cell( room:random_inner_edge_coord(), door_cell )
 					room:shrink(1)
 					level:fill( "crate", room )
 					generator.add_room( list, room:expanded() )

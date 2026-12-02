@@ -443,7 +443,7 @@ function generator.add_room( list, room )
 	local r = room:clone()
 	local rm = {}
 	rm.used  = false
-	rm.dims  = area.dim( r )
+	rm.dims  = r:dim()
 	rm.size  = rm.dims.x * rm.dims.y
 	rm.area  = r
 	table.insert( list, rm )
@@ -857,7 +857,7 @@ function generator.generate_archi_level( settings )
 	end
 
 	if data.restore_edges then
-		for c in area.edges( result ) do 
+		for c in result:edges() do 
             level:set_cell( c, data.restore_edges )
         end
 	end
