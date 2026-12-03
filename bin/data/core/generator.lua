@@ -993,19 +993,22 @@ function generator.ring_clear( a, count, fill_range, force, wall_id, safe )
 		return ( not attempt ) or work
 	end
 
-	for i = 0,count-1 do
+	local size = a:dim()
+	local rows = math.min( count, size.y )
+	local cols = math.min( count, size.x )
+	for i = 0,rows-1 do
 		local la = a:shrinked( coord( 0, i ) )
 		if not scan( area( la.a, coord( la.b.x, la.a.y ) ) ) and not force then break end
 	end
-	for i = 0,count-1 do
+	for i = 0,rows-1 do
 		local la = a:shrinked( coord( 0, i ) )
 		if not scan( area( coord( la.a.x, la.b.y ), la.b ) ) and not force then break end
 	end
-	for i = 0,count-1 do
+	for i = 0,cols-1 do
 		local la = a:shrinked( coord( i, 0 ) )
 		if not scan( area( la.a, coord( la.a.x, la.b.y ) ) ) and not force then break end
 	end
-	for i = 0,count-1 do
+	for i = 0,cols-1 do
 		local la = a:shrinked( coord( i, 0 ) )
 		if not scan( area( coord( la.b.x, la.a.y ), la.b ) ) and not force then break end
 	end
