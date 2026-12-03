@@ -697,6 +697,9 @@ function generator.generate_tiled_level( settings )
 			for _,r in ipairs( rooms ) do
 				level:fill( wall_cell, r )
 			end
+			if settings.ring_clear then
+				generator.ring_clear( result.area, 25, coord( corridor, corridor ), false, nil, true )
+			end
 			core.log("generator.generate_tiled_level() - fluid placement" )
 			local fluid_cell = cells[settings.fluid].nid
 			generator.transform_around( level, { floor_cell }, fluid_cell, { floor_cell, fluid_cell }, 8, 8, larea:shrinked( 2 ) )
@@ -736,7 +739,7 @@ function generator.generate_tiled_level( settings )
 		end
 --]]
 
-		if settings.ring_clear and corridor > 1 then
+		if settings.ring_clear and corridor > 1 and not settings.fluid then
 			generator.ring_clear( result.area, 25, coord( corridor, corridor ), false, nil, true )
 		end
 	end
