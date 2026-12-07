@@ -488,12 +488,7 @@ register_being         = core.register_storage( "beings", "being", function( bp 
 			self:add_property( "resist", {} )
 			if bp.resist then
 				for k,v in pairs( bp.resist ) do
-					-- A list holds values by difficulty resist_level; its last entry
-					-- also covers higher levels.
-					if type( v ) == "table" then
-						v = v[ math.min( diff[ DIFFICULTY ].resist_level + 1, #v ) ]
-					end
-					self.resist[ k ] = v
+					self.resist[ k ] = core.resolve_resist( v )
 				end
 			end
 			-- Explicit parent constructors must not reapply defaults or perks.
@@ -616,7 +611,7 @@ register_item          = core.register_storage( "items", "item", function( ip )
 			self:add_property( "resist", {} )
 			if ip.resist then
 				for k,v in pairs( ip.resist ) do
-					self.resist[ k ] = v
+					self.resist[ k ] = core.resolve_resist( v )
 				end
 			end
 			self:add_property( "group", ip.group or "" )

@@ -34,6 +34,13 @@ function core.resolve_range(range)
 	return range[1] + math.random(range[2]-range[1]+1) - 1
 end
 
+-- A resistance is a number or a list of values by difficulty resist_level;
+-- the last entry also covers higher levels.
+function core.resolve_resist( value )
+	if type( value ) ~= "table" then return value end
+	return value[ math.min( diff[ DIFFICULTY ].resist_level + 1, #value ) ]
+end
+
 function core.level_seed( script )
 	if not script then
 		return math.random( 1000000000 )
