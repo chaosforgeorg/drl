@@ -488,6 +488,11 @@ register_being         = core.register_storage( "beings", "being", function( bp 
 			self:add_property( "resist", {} )
 			if bp.resist then
 				for k,v in pairs( bp.resist ) do
+					-- A list holds values by difficulty resist_level; its last entry
+					-- also covers higher levels.
+					if type( v ) == "table" then
+						v = v[ math.min( diff[ DIFFICULTY ].resist_level + 1, #v ) ]
+					end
 					self.resist[ k ] = v
 				end
 			end

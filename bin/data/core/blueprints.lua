@@ -40,6 +40,7 @@ core.register_blueprint "difficulty"
 	req_skill     = { false, core.TNUMBER, 0 },
 	req_exp       = { false, core.TNUMBER, 0 },
 	speed         = { false, core.TNUMBER, 1 },
+	resist_level  = { false, core.TNUMBER, 0 },
 }
 
 core.register_blueprint "trait"
