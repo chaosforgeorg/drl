@@ -350,10 +350,9 @@ function generator.events_explosion_tick()
 		if data.content then
 			for sc in area.around( c, range ):clamped( level:get_area() ):coords() do
 				if coord.fast_distance( c, sc ) <= range and level:can_spill( sc ) and level:eye_contact( c, sc ) and math.random( 2 ) == 2 then
-					level:set_cell_and_hp( sc, data.content )
+					level:flood_tile( sc, data.content )
 				end
 			end
-			level:recalc_fluids()
 		end
 	end
 end

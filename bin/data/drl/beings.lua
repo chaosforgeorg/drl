@@ -1080,7 +1080,7 @@ function drl.register_beings()
 			runtime    = {
 				OnAreaDamage = function( self, c, damage )
 					if damage > 20 and level:can_spill( c ) then
-						level:set_cell_and_hp( c, "acid" )
+						level:flood_tile( c, "acid" )
 					end
 				end,
 			},
@@ -1305,7 +1305,7 @@ function drl.register_beings()
 			runtime    = {
 				OnAreaDamage = function( self, c, damage )
 					if level:can_spill( c ) and ( damage > 20 or math.random( 2 ) == 2 ) then
-						level:set_cell_and_hp( c, "lava" )
+						level:flood_tile( c, "lava" )
 					end
 				end,
 			},

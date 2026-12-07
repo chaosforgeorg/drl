@@ -17,6 +17,7 @@ GHD#288 [fix] -- Audio - thrown melee weapons no longer play their attack sound
 GHD#288 [fix] -- Audio - enemy projectile sounds can be overridden per enemy
 GHD#288 [fix] -- Audio - Shambler release in Hell's Armory is audible again
 GHD#288 [fix] -- Audio - all levers play the lever sound again
+GHJ#517 [fix] -- Visual - tiles changing to fluids will now remove decals on them
 
 0.10.12
 GHJ#501 [new] -- Visual - blood splatter, blood decals

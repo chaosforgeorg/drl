@@ -6,7 +6,7 @@ Copyright (c) 2002-2025 by Kornel Kisielewicz
 }
 unit drlgfxio;
 interface
-uses vglquadrenderer, vgltypes, vluaconfig, vioevent, viotypes, vimage,
+uses classes, vglquadrenderer, vgltypes, vluaconfig, vioevent, viotypes, vimage,
      vrltools, vutil, vtextures, vvector, vbitmapfont, vio, vsdlio, vparticleengine, vluamapnode, vlua, vdf,
      drlio, drlspritemapbase, drlspritemap, drlanimation, drlminimap, dfdata, dfthing, dfitem, dfbeing, dflevel, drlconfig, drlconfiguration, drlmodule, drlvisual;
 
@@ -23,6 +23,8 @@ type
     constructor Create( aDriver : TSDLIODriver; aSettings : TDRLConfiguration; aConfig : TDRLConfig ); reintroduce;
     procedure Reset; override;
     procedure VisualChanged; override;
+    procedure WritePresentationData( aStream : TStream ); override;
+    procedure ReadPresentationData( aStream : TStream ); override;
     procedure EnterLevel( aCoord : TCoord2D ); override;
     procedure Initialize( aCoreModule : TDRLModule ); override;
     procedure PrepareGraphics; override;
@@ -56,7 +58,9 @@ type
       aDirection : TDirection; aCount : Word; aDistanceScale, aSpreadScale : Single ); override;
     procedure addSoundAnimation( aDelay : DWord; aPosition : TCoord2D; aSoundID : DWord ); override;
     procedure PulseBlood( aValue : Single ); override;
-    function ShowsDecals : Boolean; override;
+    procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer ); override;
+    procedure ClearDecals( const aCoord : TCoord2D ); override;
+    procedure ClearLevel; override;
 
     procedure DeviceChanged;
     function DeviceCoordToConsoleCoord( aCoord : TIOPoint ) : TIOPoint; override;
@@ -160,7 +164,7 @@ type
 
 implementation
 
-uses classes, sysutils, math,
+uses sysutils, math,
      vdebug, vlog, vmath, vgl3library, vuid, vvision, vlualibrary, vluagamestack,
      vglimage, vcolor, vglconsole, vioconsole,
      vtig, vtigstyle, vtigio,
@@ -248,6 +252,7 @@ begin
   FMinimap    := TMinimap.Create;
   inherited Create( aSettings, aConfig );
   FParticleEngine := TParticleEngine.Create( VisualRNG );
+  FParticleEngine.DecalCallback := @FSpriteMap.AddDecal;
   FSpriteMap.Glow := FSettings.Glow;
   TSDLIODriver( FIODriver ).MouseSupport := FSettings.Mouse;
   BindWindowSettings( aSettings );
@@ -484,7 +489,7 @@ end;
 function TDRLGFXIO.AnimationsRunning : Boolean;
 begin
   if not ( FRunStatus.State in [ DSPlaying, DSEnding ] ) then Exit(False);
-  Exit( ( not FAnimations.Finished ) or PresentationBusy );
+  Exit( ( not FAnimations.Finished ) or PresentationBusy or FSpriteMap.DecalsPending );
 end;
 
 function TDRLGFXIO.AnimationsBlockingFinished : Boolean;
@@ -497,6 +502,7 @@ procedure TDRLGFXIO.ClearAnimations;
 begin
   FAnimations.Clear;
   FSpriteMap.Offset := Vec2i( 0, 0 );
+  FSpriteMap.SynchronizeDecals;
   inherited ClearAnimations;
 end;
 
@@ -642,9 +648,32 @@ begin
     FBloodValueTarget := aValue;
 end;
 
-function TDRLGFXIO.ShowsDecals : Boolean;
+procedure TDRLGFXIO.BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
 begin
-  Exit( True );
+  FSpriteMap.BloodDecal( aPosition, aFrom, aAmount, aRange, aDelay );
+end;
+
+procedure TDRLGFXIO.ClearDecals( const aCoord : TCoord2D );
+begin
+  FSpriteMap.ClearDecals( aCoord );
+end;
+
+procedure TDRLGFXIO.ClearLevel;
+begin
+  FSpriteMap.DropDecals;
+end;
+
+procedure TDRLGFXIO.WritePresentationData( aStream : TStream );
+begin
+  // Saved as shown once every hold has ended.
+  FSpriteMap.SynchronizeDecals;
+  FSpriteMap.Decals.WriteToStream( aStream );
+end;
+
+procedure TDRLGFXIO.ReadPresentationData( aStream : TStream );
+begin
+  FSpriteMap.DropDecals;
+  if aStream.Size > 0 then FSpriteMap.Decals.ReadFromStream( aStream );
 end;
 
 procedure TDRLGFXIO.ExplosionMark( aCoord : TCoord2D; const aData : TExplosionData; aDelay : DWord; aSeen : Boolean );

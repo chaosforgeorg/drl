@@ -1292,7 +1292,7 @@ function drl.register_regular_items()
 		runtime    = {
 			OnDestroy = function( self, c )
 				if level:is_visible( c ) then ui.msg( "The barrel explodes!" ) end
-				level:destroy_to( c, "acid" )
+				level:flood_tile( c, "acid" )
 				level:explosion( c, {
 					range       = 3,
 					delay       = 40,
@@ -1305,7 +1305,7 @@ function drl.register_regular_items()
 			end,
 			OnAreaDamage = function( self, c, damage )
 				if level:can_spill( c ) and ( damage > 20 or math.random( 2 ) == 2 ) then
-					level:set_cell_and_hp( c, "acid" )
+					level:flood_tile( c, "acid" )
 				end
 			end,
 		},
@@ -1330,7 +1330,7 @@ function drl.register_regular_items()
 		runtime    = {
 			OnDestroy = function( self, c )
 				if level:is_visible( c ) then ui.msg( "The barrel explodes!" ) end
-				level:destroy_to( c, "lava" )
+				level:flood_tile( c, "lava" )
 				level:explosion( c, {
 					range       = 2,
 					delay       = 40,
@@ -1343,7 +1343,7 @@ function drl.register_regular_items()
 			end,
 			OnAreaDamage = function( self, c, damage )
 				if damage > 20 and level:can_spill( c ) then
-					level:set_cell_and_hp( c, "lava" )
+					level:flood_tile( c, "lava" )
 				end
 			end,
 		},

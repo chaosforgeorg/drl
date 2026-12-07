@@ -49,7 +49,7 @@
         <PackageName Value="LCL"/>
       </Item1>
     </RequiredPackages>
-    <Units Count="52">
+    <Units Count="51">
       <Unit0>
         <Filename Value="drl.pas"/>
         <IsPartOfProject Value="True"/>
@@ -239,25 +239,21 @@
         <IsPartOfProject Value="True"/>
       </Unit46>
       <Unit47>
-        <Filename Value="drldecals.pas"/>
+        <Filename Value="drlcommand.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit47>
       <Unit48>
-        <Filename Value="drlcommand.pas"/>
+        <Filename Value="drlmodulechoiceview.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit48>
       <Unit49>
-        <Filename Value="drlmodulechoiceview.pas"/>
+        <Filename Value="drlworkshop.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit49>
       <Unit50>
-        <Filename Value="drlworkshop.pas"/>
-        <IsPartOfProject Value="True"/>
-      </Unit50>
-      <Unit51>
         <Filename Value="drlperk.pas"/>
         <IsPartOfProject Value="True"/>
-      </Unit51>
+      </Unit50>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

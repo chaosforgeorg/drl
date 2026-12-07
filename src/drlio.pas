@@ -149,12 +149,19 @@ type TDRLIO = class( TIORL, IDRLPresentation )
   procedure addRumbleAnimation( aDelay : DWord; aLow, aHigh : Word; aDuration : DWord );
   procedure Explosion( aDelay : Integer; aWhere : TCoord2D; const aData : TExplosionData; const aCells : array of TCoord2D ); reintroduce; virtual;
   procedure HoldCell( const aCoord : TCoord2D; aDelay : Integer );
-  procedure HoldDecals( aFirst, aLast : QWord; aDelay : Integer );
+  // Decals exist only where they are drawn; this IO has none.
+  procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer ); virtual;
+  procedure ClearDecals( const aCoord : TCoord2D ); virtual;
+  procedure IDRLPresentation.Clear = ClearLevel;
+  procedure ClearLevel; virtual;
+  // Saves and loads the presentation state of the level as one block, which
+  // an IO that keeps none skips.
+  procedure WritePresentation( aStream : TStream );
+  procedure ReadPresentation( aStream : TStream );
   // Each IO presents a thing added or removed under a delay with its clips.
   procedure HideThing( aThing : TThing; aDelay : Integer ); virtual; abstract;
   procedure LingerThing( aThing : TThing; aDelay : Integer ); virtual; abstract;
   procedure PulseBlood( aValue : Single ); virtual;
-  function ShowsDecals : Boolean; virtual;
   // Reads ui.engine_sprites after a data load.
   procedure LoadEngineSprites( aLua : TLua );
   function IDRLPresentation.EngineSprites = GetEngineSprites;
@@ -229,6 +236,10 @@ protected
   function PresentationBusy : Boolean;
   // Called after the visual map was replaced; renderers attach to it.
   procedure VisualChanged; virtual;
+  // The presentation block's contents; the default keeps nothing and
+  // ignores what it reads.
+  procedure WritePresentationData( aStream : TStream ); virtual;
+  procedure ReadPresentationData( aStream : TStream ); virtual;
   procedure DrawHud; virtual;
   function ScreenshotCallback( aEvent : TIOEvent ) : Boolean;
 protected
@@ -424,9 +435,50 @@ begin
   if FVisual <> nil then FVisual.Hold( aCoord, aDelay );
 end;
 
-procedure TDRLIO.HoldDecals( aFirst, aLast : QWord; aDelay : Integer );
+procedure TDRLIO.BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
 begin
-  if ( FVisual <> nil ) and ( aDelay > 0 ) then FVisual.HoldDecals( aFirst, aLast, aDelay );
+end;
+
+procedure TDRLIO.ClearDecals( const aCoord : TCoord2D );
+begin
+end;
+
+procedure TDRLIO.ClearLevel;
+begin
+end;
+
+procedure TDRLIO.WritePresentation( aStream : TStream );
+var iData : TMemoryStream;
+begin
+  iData := TMemoryStream.Create;
+  try
+    WritePresentationData( iData );
+    aStream.WriteDWord( iData.Size );
+    if iData.Size > 0 then aStream.WriteBuffer( iData.Memory^, iData.Size );
+  finally
+    iData.Free;
+  end;
+end;
+
+procedure TDRLIO.ReadPresentation( aStream : TStream );
+var iData : TMemoryStream;
+begin
+  iData := TMemoryStream.Create;
+  try
+    iData.Size := aStream.ReadDWord;
+    if iData.Size > 0 then aStream.ReadBuffer( iData.Memory^, iData.Size );
+    ReadPresentationData( iData );
+  finally
+    iData.Free;
+  end;
+end;
+
+procedure TDRLIO.WritePresentationData( aStream : TStream );
+begin
+end;
+
+procedure TDRLIO.ReadPresentationData( aStream : TStream );
+begin
 end;
 
 procedure TDRLIO.addScreenShakeAnimation( aDuration : DWord; aDelay : DWord; aStrength : Single; aDirection : TDirection );
@@ -538,11 +590,6 @@ end;
 procedure TDRLIO.PulseBlood( aValue : Single );
 begin
 
-end;
-
-function TDRLIO.ShowsDecals : Boolean;
-begin
-  Exit( False );
 end;
 
 procedure TDRLIO.LoadEngineSprites( aLua : TLua );

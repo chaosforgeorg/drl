@@ -87,9 +87,8 @@ register_level "deimos_lab"
 					level.status = level.status + 1
 					if level.status == 2 then
 						ui.msg("The walls rise!")
-						level:transform( "rwall", "acid" )
+						level:transform_fluid( "rwall", "acid" )
 						level:transform( "acid", "bridge", level.data.bridge )
-						level:recalc_fluids()
 					elseif level.status == 6 then
 						ui.msg("The vault opens!")
 						level:play_sound( "shambler.act", player.position, 100 )
@@ -97,7 +96,6 @@ register_level "deimos_lab"
 						level:transform( "gwall", "floor", level.data.vault1 )
 						level:drop_being("shambler",coord(39,10))
 						level:drop_being("shambler",coord(40,11))
-						level:recalc_fluids()
 					end
 					return true
 				end,
