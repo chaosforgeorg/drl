@@ -197,6 +197,9 @@ end;
 function TDRLVisualMap.SourceChanged : Boolean;
 var iPlayer : Byte;
 begin
+  // Runs first in every update and synchronization, before any cell is
+  // sampled; the revision read below includes the recalculation.
+  FLevel.UpdateFluids;
   // The player's flags are set through the generic flag API, so they are
   // compared rather than counted.
   iPlayer := 0;

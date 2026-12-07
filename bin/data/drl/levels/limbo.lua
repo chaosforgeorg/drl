@@ -84,7 +84,6 @@ register_level "limbo"
 					statistics.levers_pulled = statistics.levers_pulled + 1
 					level:transform_by_flag( "blood", "bridge", LFMARKER1)
 					ui.msg("The west bridges rise!")
-					level:recalc_fluids()
 					return true
 				end,
 			},
@@ -108,7 +107,6 @@ register_level "limbo"
 					statistics.levers_pulled = statistics.levers_pulled + 1
 					level:transform_by_flag( "blood", "bridge", LFMARKER2)
 					ui.msg("The east bridges rise!")
-					level:recalc_fluids()
 					return true
 				end,
 			},

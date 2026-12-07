@@ -1455,6 +1455,7 @@ var iData  : TDecalArray;
   begin
     if iHeld and FVisualMap.DecalHeld( iFirst + QWord( i ) ) then Continue;
     iDecal := iData[i];
+    if iDecal.Sprite = 0 then Continue;
     iCoord := NewCoord2D( ( iDecal.Position.X + 16 ) div 32, ( iDecal.Position.Y + 16 ) div 32 );
     if ( not FLevel.isProperCoord( iCoord ) ) or ( aDarkness and ( not FVisualMap.Visible( iCoord ) ) ) or ( not FVisualMap.Explored( iCoord ) ) then
       Continue;

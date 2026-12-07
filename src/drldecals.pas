@@ -20,6 +20,9 @@ type TDecalStore = class( TVObject )
   constructor CreateFromStream( aStream: TStream ); override;
   procedure WriteToStream( aStream: TStream ); override;
   procedure Add( aPosition : TVec2i; aSprite : DWord );
+  // Removes Data[aIndex]. It stays in Data with sprite 0, which is not
+  // drawn, so that decal numbers are kept.
+  procedure Remove( aIndex : Integer );
   procedure Clear;
   destructor Destroy; override;
 protected
@@ -60,6 +63,14 @@ begin
   iDecal.Position := aPosition;
   FData.PushBack( iDecal );
   Inc( FTotal );
+end;
+
+procedure TDecalStore.Remove( aIndex : Integer );
+var iDecal : TDecal;
+begin
+  iDecal        := FData[aIndex];
+  iDecal.Sprite := 0;
+  FData[aIndex] := iDecal;
 end;
 
 procedure TDecalStore.Clear;

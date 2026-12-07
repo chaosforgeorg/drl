@@ -630,7 +630,7 @@ function drl.register_exotic_items()
 		runtime = {
 			OnAreaDamage = function( self, c, damage )
 				if damage > 20 and level:can_spill( c ) then
-					level:set_cell_and_hp( c, "lava" )
+					level:flood_tile( c, "lava" )
 				end
 			end,
 		},

@@ -715,7 +715,7 @@ function drl.register_unique_items()
 		runtime = {
 			OnAreaDamage = function( self, c, damage )
 				if damage > 20 and level:can_spill( c ) then
-					level:set_cell_and_hp( c, "acid" )
+					level:flood_tile( c, "acid" )
 				end
 			end,
 		},
