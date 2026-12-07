@@ -34,9 +34,9 @@ type IDRLPresentation = interface( IRLPresentation )
   // Blood decals around aPosition, spread by aRange cells, appearing after
   // aDelay ms. Placing them draws visual randomness where decals are shown.
   procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
-  // Decals on aCoord disappear after aDelay ms, with a change of the cell
-  // made now.
-  procedure ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+  // Decals on aCoord disappear when the change of the cell made now is
+  // shown, however long the cell stays held.
+  procedure ClearDecals( const aCoord : TCoord2D );
   // Drops what is presented of the level, which is being cleared.
   procedure Clear;
   // A thing just added appears after aDelay ms.

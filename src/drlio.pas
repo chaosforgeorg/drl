@@ -151,7 +151,7 @@ type TDRLIO = class( TIORL, IDRLPresentation )
   procedure HoldCell( const aCoord : TCoord2D; aDelay : Integer );
   // Decals exist only where they are drawn; this IO has none.
   procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer ); virtual;
-  procedure ClearDecals( const aCoord : TCoord2D; aDelay : Integer ); virtual;
+  procedure ClearDecals( const aCoord : TCoord2D ); virtual;
   procedure IDRLPresentation.Clear = ClearLevel;
   procedure ClearLevel; virtual;
   // Saves and loads the presentation state of the level as one block, which
@@ -439,7 +439,7 @@ procedure TDRLIO.BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount :
 begin
 end;
 
-procedure TDRLIO.ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+procedure TDRLIO.ClearDecals( const aCoord : TCoord2D );
 begin
 end;
 

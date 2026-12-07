@@ -1662,7 +1662,7 @@ begin
   FFluidsDirty := True;
   // Decals are never placed on liquid.
   if CF_LIQUID in FData.Cells[ aFluid ].Flags then
-    FPresentation.ClearDecals( aCoord, FHookDelay );
+    FPresentation.ClearDecals( aCoord );
   if CF_HAZARD in FData.Cells[ aFluid ].Flags then
   begin
     if not ( CF_LIQUID in FData.Cells[ iCellID ].Flags ) then

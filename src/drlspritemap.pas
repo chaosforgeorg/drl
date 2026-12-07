@@ -60,8 +60,13 @@ type
   // Blood decals around aPosition, spread by aRange cells, appearing after
   // aDelay ms; the level's cells decide where blood can stay.
   procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
-  // Decals on aCoord disappear after aDelay ms.
-  procedure ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+  // Decals on aCoord disappear once the visual map no longer holds the cell.
+  procedure ClearDecals( const aCoord : TCoord2D );
+  // Ends decal timing with the visual map's holds: pending clears apply and
+  // every decal is shown.
+  procedure SynchronizeDecals;
+  // Drops every decal and pending clear.
+  procedure DropDecals;
   // TParticleDecalCallback: a landed particle leaves its decal.
   procedure AddDecal( const aPosition : TVec3f; aDecalSprite : DWord; const aOrigin : TVec3f );
   // A decal still appears or disappears.
@@ -93,7 +98,11 @@ private
   FLightSnap      : Boolean;
   // Decals of the presented level, timed on the visual map's clock.
   FDecals         : TDecalStore;
+  // Cells whose decals go once the visual map no longer holds them.
+  FDecalClears    : array of TCoord2D;
 private
+  // Clears the decals of the pending cells no longer held, or of all.
+  procedure ApplyDecalClears( aAll : Boolean );
   // Presentation time aDelay ms from now.
   function DecalTime( aDelay : Integer ) : QWord;
   // Whether a landed particle's decal is one of the engine's blood decals.
@@ -220,7 +229,7 @@ begin
   FVisualMap := aVisual;
   FLevel     := nil;
   // A new visual map starts its own clock.
-  FDecals.Synchronize;
+  SynchronizeDecals;
   if aVisual = nil then Exit;
   FLevel     := aVisual.Level;
   FLightSnap := True;
@@ -1468,7 +1477,7 @@ var iDecal : TDecal;
 
   begin
   iTime := FVisualMap.Time;
-  FDecals.Update( iTime );
+  ApplyDecalClears( False );
   for iDecal in FDecals.Data do
   begin
     if not TDecalStore.Shown( iDecal, iTime ) then Continue;
@@ -1503,10 +1512,37 @@ begin
   Exit( ( FVisualMap <> nil ) and FDecals.Pending( FVisualMap.Time ) );
 end;
 
-procedure TDRLSpriteMap.ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+procedure TDRLSpriteMap.ClearDecals( const aCoord : TCoord2D );
 begin
-  if FVisualMap = nil then Exit;
-  FDecals.ClearCell( aCoord, DecalTime( aDelay ) );
+  SetLength( FDecalClears, Length( FDecalClears ) + 1 );
+  FDecalClears[ High( FDecalClears ) ] := aCoord;
+end;
+
+procedure TDRLSpriteMap.ApplyDecalClears( aAll : Boolean );
+var i, iCount : Integer;
+begin
+  iCount := 0;
+  for i := 0 to High( FDecalClears ) do
+    if aAll or ( FVisualMap = nil ) or not FVisualMap.Held( FDecalClears[i] ) then
+      FDecals.ClearCell( FDecalClears[i] )
+    else
+    begin
+      FDecalClears[iCount] := FDecalClears[i];
+      Inc( iCount );
+    end;
+  SetLength( FDecalClears, iCount );
+end;
+
+procedure TDRLSpriteMap.SynchronizeDecals;
+begin
+  ApplyDecalClears( True );
+  FDecals.Synchronize;
+end;
+
+procedure TDRLSpriteMap.DropDecals;
+begin
+  FDecalClears := nil;
+  FDecals.Clear;
 end;
 
 function TDRLSpriteMap.IsBloodDecal( aSprite : DWord ) : Boolean;

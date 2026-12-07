@@ -59,7 +59,7 @@ type
     procedure addSoundAnimation( aDelay : DWord; aPosition : TCoord2D; aSoundID : DWord ); override;
     procedure PulseBlood( aValue : Single ); override;
     procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer ); override;
-    procedure ClearDecals( const aCoord : TCoord2D; aDelay : Integer ); override;
+    procedure ClearDecals( const aCoord : TCoord2D ); override;
     procedure ClearLevel; override;
 
     procedure DeviceChanged;
@@ -502,7 +502,7 @@ procedure TDRLGFXIO.ClearAnimations;
 begin
   FAnimations.Clear;
   FSpriteMap.Offset := Vec2i( 0, 0 );
-  FSpriteMap.Decals.Synchronize;
+  FSpriteMap.SynchronizeDecals;
   inherited ClearAnimations;
 end;
 
@@ -653,26 +653,27 @@ begin
   FSpriteMap.BloodDecal( aPosition, aFrom, aAmount, aRange, aDelay );
 end;
 
-procedure TDRLGFXIO.ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+procedure TDRLGFXIO.ClearDecals( const aCoord : TCoord2D );
 begin
-  FSpriteMap.ClearDecals( aCoord, aDelay );
+  FSpriteMap.ClearDecals( aCoord );
 end;
 
 procedure TDRLGFXIO.ClearLevel;
 begin
-  FSpriteMap.Decals.Clear;
+  FSpriteMap.DropDecals;
 end;
 
 procedure TDRLGFXIO.WritePresentationData( aStream : TStream );
 begin
+  // Saved as shown once every hold has ended.
+  FSpriteMap.SynchronizeDecals;
   FSpriteMap.Decals.WriteToStream( aStream );
 end;
 
 procedure TDRLGFXIO.ReadPresentationData( aStream : TStream );
 begin
-  if aStream.Size > 0
-    then FSpriteMap.Decals.ReadFromStream( aStream )
-    else FSpriteMap.Decals.Clear;
+  FSpriteMap.DropDecals;
+  if aStream.Size > 0 then FSpriteMap.Decals.ReadFromStream( aStream );
 end;
 
 procedure TDRLGFXIO.ExplosionMark( aCoord : TCoord2D; const aData : TExplosionData; aDelay : DWord; aSeen : Boolean );
