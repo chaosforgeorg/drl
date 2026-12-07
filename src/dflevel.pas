@@ -9,7 +9,7 @@ unit dflevel;
 interface
 uses sysutils, classes,
      vluagamestack, vluaentitynode, vutil, vvision, vrltools, vnode, vluamapnode, vlua, vrandom, vvector, vparticleengine,
-     dfdata, dfmap, dfthing, dfbeing, dfitem, dfplayer, drlhooks, drlperk, drlmarkers, drldecals, drlparticles, drlgamedata,
+     dfdata, dfmap, dfthing, dfbeing, dfitem, dfplayer, drlhooks, drlperk, drlmarkers, drlparticles, drlgamedata,
      drlpresentation;
 
 type
@@ -28,9 +28,8 @@ TLevel = class(TLuaMapNode)
     function IsActive : Boolean;
     procedure AfterGeneration;
     procedure Enter;
-    // Applies the deferred effects of PlaceFluid: recalculates fluid edges and
-    // removes decals now on liquid. Called by the presentation, before it
-    // samples the map.
+    // Recalculates fluid edges if PlaceFluid made them stale. Called by the
+    // presentation, before it samples the map.
     procedure UpdateFluids;
     procedure Clear;
     procedure FullClear;
@@ -78,9 +77,9 @@ TLevel = class(TLuaMapNode)
     // CF_CRITICAL; returns whether it was placed. With a CF_HAZARD fluid, a
     // cell that was not CF_LIQUID calls its OnDestroy hook ( after the
     // change ), and an item that is neither IF_UNIQUE nor IF_NODESTROY is
-    // destroyed. Fluid
-    // edges and decals are updated by UpdateFluids. Generation writes cells
-    // directly; Enter covers it.
+    // destroyed. Decals on the cell disappear with its change. Fluid edges
+    // are updated by UpdateFluids. Generation writes cells directly; Enter
+    // covers it.
     function PlaceFluid( const aCoord : TCoord2D; aFluid : Byte ) : Boolean;
     // Delays are presentation delays on the current action's timeline; the
     // destroy hooks run with HookDelay set to aDelay.
@@ -121,8 +120,6 @@ TLevel = class(TLuaMapNode)
     procedure Blood( aCoord : TCoord2D ); overload;
     procedure Blood( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aSpray : Boolean;
       aDelay : Integer = 0; aOverkill : Boolean = False ); overload;
-    // Decals placed now appear after aDelay ms.
-    procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
     procedure Kill( aBeing : TBeing );
     procedure UpdateKillState;
     function ActiveBeing : TBeing;
@@ -150,13 +147,8 @@ TLevel = class(TLuaMapNode)
 
   private
     procedure RecalcFluids;
-    procedure WipeLiquidDecals;
     function GetCellRotationMask( aCell : TCoord2D ) : Byte;
     function GetCellDoorRotation( aCell : TCoord2D ) : Byte;
-    // Whether a landed particle's decal is one of the engine's blood decals.
-    function IsBloodDecal( aSprite : DWord ) : Boolean;
-    function GetBloodDecalSprite( aCoord, aOrigin : TCoord2D; aFloorSprite : DWord = 0 ) : DWord;
-    procedure AddDecal( const aPosition : TVec3f; aDecalSprite : DWord; const aOrigin : TVec3f );
     function CellToID( const aCell : Byte ) : AnsiString; override;
     function  getCell( const aWhere : TCoord2D ) : byte; override;
     procedure putCell( const aWhere : TCoord2D; const aWhat : byte ); override;
@@ -194,7 +186,6 @@ TLevel = class(TLuaMapNode)
     FAbbr          : AnsiString;
 
     FMarkers       : TMarkerStore;
-    FDecals        : TDecalStore;
     FParticles     : TParticleStore;
     FPerks         : TPerks;
   private
@@ -215,7 +206,6 @@ TLevel = class(TLuaMapNode)
     property Data      : TGameData                  read FData;
     property Markers   : TMarkerStore               read FMarkers;
     property Particles : TParticleStore             read FParticles;
-    property Decals    : TDecalStore                read FDecals;
     property AccuracyBonus : Integer                read FAccuracyBonus;
     // Presentation delay of the event being resolved, on the current
     // action's timeline. Cell changes and things added or removed meanwhile
@@ -385,7 +375,6 @@ begin
   FAbbr        := aStream.ReadAnsiString();
 
   FMarkers     := TMarkerStore.CreateFromStream( aStream );
-  FDecals      := TDecalStore.CreateFromStream( aStream );
   FParticles   := TParticleStore.Create( FContext.UIDs );
   FPerks       := TPerks.CreateFromStream( aStream, Self, FData.Perks );
 
@@ -415,7 +404,6 @@ begin
   aStream.WriteAnsiString( FAbbr );
 
   FMarkers.WriteToStream( aStream );
-  FDecals.WriteToStream( aStream );
   FPerks.WriteToStream( aStream );
 
 //    FActiveBeing : TBeing;
@@ -444,7 +432,6 @@ begin
   Assert( dfdata.EF_NOBEINGS = vluamapnode.EF_NOBEINGS );
 
   FMarkers   := TMarkerStore.Create;
-  FDecals    := TDecalStore.Create;
   FParticles := TParticleStore.Create( FContext.UIDs );
   FPerks     := TPerks.Create( Self, FData.Perks );
   FIndex     := 0;
@@ -473,40 +460,6 @@ end;
 procedure TLevel.InitializeParticles( aEngine : TParticleEngine );
 begin
   FParticles.Initialize( FData.Emitters, aEngine );
-  if aEngine <> nil then aEngine.DecalCallback := @AddDecal;
-end;
-
-function TLevel.IsBloodDecal( aSprite : DWord ) : Boolean;
-var iDecal : DWord;
-begin
-  if aSprite = 0 then Exit( False );
-  for iDecal in FPresentation.EngineSprites.BloodDecals do
-    if iDecal = aSprite then Exit( True );
-  Exit( False );
-end;
-
-procedure TLevel.AddDecal( const aPosition : TVec3f; aDecalSprite : DWord; const aOrigin : TVec3f );
-var iPos    : TVec2i;
-    iCoord  : TCoord2D;
-    iOrigin : TCoord2D;
-begin
-  iPos.X := Round( aPosition.X ) + 16;
-  iPos.Y := Round( aPosition.Y ) + 16;
-  iCoord := NewCoord2D( ( iPos.X + 16 ) div 32, ( iPos.Y + 16 ) div 32 );
-  if IsBloodDecal( aDecalSprite ) then
-  begin
-    iOrigin := NewCoord2D( ( Round( aOrigin.X ) + 32 ) div 32,
-      ( Round( aOrigin.Y ) + 32 ) div 32 );
-    aDecalSprite := GetBloodDecalSprite( iCoord, iOrigin, aDecalSprite );
-    if aDecalSprite = 0 then Exit;
-  end
-  else
-  begin
-    if not isProperCoord( iCoord ) then Exit;
-    if cellFlagSet( iCoord, CF_LIQUID ) then Exit;
-    if cellFlagSet( iCoord, CF_BLOCKMOVE ) then Exit;
-  end;
-  FDecals.Add( iPos, aDecalSprite );
 end;
 
 procedure TLevel.Init( aTable : TLuaTable; aIndex : Integer; aDifficulty : Byte );
@@ -642,22 +595,6 @@ begin
   if not FFluidsDirty then Exit;
   FFluidsDirty := False;
   RecalcFluids;
-  WipeLiquidDecals;
-end;
-
-procedure TLevel.WipeLiquidDecals;
-var i      : Integer;
-    iDecal : TDecal;
-    iCoord : TCoord2D;
-begin
-  for i := 0 to FDecals.Data.Size - 1 do
-  begin
-    iDecal := FDecals.Data[i];
-    if iDecal.Sprite = 0 then Continue;
-    iCoord := NewCoord2D( ( iDecal.Position.X + 16 ) div 32, ( iDecal.Position.Y + 16 ) div 32 );
-    if isProperCoord( iCoord ) and cellFlagSet( iCoord, CF_LIQUID ) then
-      FDecals.Remove( i );
-  end;
 end;
 
 procedure TLevel.RecalcFluids;
@@ -702,7 +639,7 @@ begin
   DestroyChildren;
   ClearEntities;
   FMarkers.Clear;
-  FDecals.Clear;
+  FPresentation.Clear;
   FPerks.Clear;
   FParticles.Clear;
 end;
@@ -715,7 +652,7 @@ begin
   ClearAll;
   ClearEntities;
   FMarkers.Clear;
-  FDecals.Clear;
+  FPresentation.Clear;
   iFloorCell  := 0;
   iFloorStyle := 0;
   if FStyle > 0 then
@@ -953,7 +890,6 @@ begin
   Clear;
   FreeAndNil( FParticles );
   FreeAndNil( FMarkers );
-  FreeAndNil( FDecals );
   FreeAndNil( FPerks );
   inherited Destroy;
 end;
@@ -1472,83 +1408,7 @@ begin
       iParticleAmount, iDistanceScale, iSpreadScale );
   end
   else
-    BloodDecal( aPosition, aFrom, iAmount, 1.0, aDelay );
-end;
-
-function TLevel.GetBloodDecalSprite( aCoord, aOrigin : TCoord2D; aFloorSprite : DWord ) : DWord;
-var iCell : TCell;
-begin
-  if not isProperCoord( aCoord ) then Exit( 0 );
-  iCell := FData.Cells[ CellBottom[ aCoord ] ];
-  if CF_LIQUID    in iCell.Flags then Exit( 0 );
-  if CF_BLOCKMOVE in iCell.Flags then
-  begin
-    if aCoord.y >= aOrigin.y then Exit( 0 );
-    if not ( CF_BLOCKLOS in iCell.Flags ) then Exit( 0 ); // void check
-    aCoord.y := aCoord.y + 1;
-    if not isProperCoord( aCoord ) then Exit( 0 );
-    iCell := FData.Cells[ CellBottom[ aCoord ] ];
-    if ( CF_BLOCKMOVE in iCell.Flags ) then Exit( 0 );
-    Exit( FPresentation.EngineSprites.WallBloodDecals[1 + FPresentation.VisualRNG.RLongInt( 3 )] );
-  end;
-  if aFloorSprite <> 0 then Exit( aFloorSprite );
-  Exit( FPresentation.EngineSprites.BloodDecals[1 + FPresentation.VisualRNG.RLongInt( 3 )] );
-end;
-
-procedure TLevel.BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
-var iFirst    : QWord;
-    iCount    : Integer;
-    iPosition : TVec2i;
-    iOffset   : TVec2f;
-    iDirOffset: TVec2f;
-    iTCoord   : TCoord2D;
-    iOrigin   : TCoord2D;
-    iRange    : Single;
-    iCanBleed : DWord;
-    iSprite   : DWord;
-
-  function RandomNorm : Single;
-  var iU1, iU2 : Single;
-  begin
-    repeat iU1 := FPresentation.VisualRNG.RFloat until iU1 <> 0.0;
-    iU2 := FPresentation.VisualRNG.RFloat;
-    RandomNorm := Sqrt( -2.0 * Ln( iU1 ) ) * Cos( 2.0 * Pi * iU2 );
-  end;
-
-  function RandGuassian( aRadius : Single ) : TVec2f;
-  begin
-    if aRadius = 0.0 then Exit( Vec2f( 0.0, 0.0 ) );
-    repeat
-      Result.X := RandomNorm * aRadius * 0.3;
-      Result.Y := RandomNorm * aRadius * 0.3;
-    until ( Result.X * Result.X + Result.Y * Result.Y ) < aRadius * aRadius;
-  end;
-
-begin
-  if ( not FPresentation.ShowsDecals ) or ( FPresentation.EngineSprites.BloodDecals[1] = 0 ) then Exit;
-  iRange := Clampf( aAmount / 3.0, 0.75, 2.5 ) * aRange;
-  iOrigin := aPosition;
-  // Direct wall stains approach the exposed face from the cell below.
-  if CF_BLOCKMOVE in FData.Cells[ CellBottom[ aPosition ] ].Flags then Inc( iOrigin.Y );
-  iCanBleed := GetBloodDecalSprite( aPosition, iOrigin );
-  iDirOffset.Init( aFrom.X * 0.5, aFrom.Y * 0.5 );
-  iFirst := FDecals.Total;
-  for iCount := 1 to aAmount do
-  begin
-    iOffset := RandGuassian( iRange );
-    iPosition.Init(
-      Math.Floor( ( aPosition.X + iOffset.X + iDirOffset.X ) * 32.0 ),
-      Math.Floor( ( aPosition.Y + iOffset.Y + iDirOffset.Y ) * 32.0 )
-    );
-    iTCoord := NewCoord2D( ( iPosition.X + 16 ) div 32, ( iPosition.Y + 16 ) div 32 );
-    if iTCoord = aPosition then
-      iSprite := iCanBleed
-    else
-      iSprite := GetBloodDecalSprite( iTCoord, iOrigin );
-    if iSprite <> 0 then
-      FDecals.Add( iPosition, iSprite );
-  end;
-  FPresentation.HoldDecals( iFirst, FDecals.Total, aDelay );
+    FPresentation.BloodDecal( aPosition, aFrom, iAmount, 1.0, aDelay );
 end;
 
 procedure TLevel.Kill( aBeing : TBeing );
@@ -1800,6 +1660,9 @@ begin
   PutCell( aCoord, aFluid );
   HitPoints[ aCoord ] := FData.Cells[ aFluid ].HP;
   FFluidsDirty := True;
+  // Decals are never placed on liquid.
+  if CF_LIQUID in FData.Cells[ aFluid ].Flags then
+    FPresentation.ClearDecals( aCoord, FHookDelay );
   if CF_HAZARD in FData.Cells[ aFluid ].Flags then
   begin
     if not ( CF_LIQUID in FData.Cells[ iCellID ].Flags ) then
@@ -2511,7 +2374,7 @@ begin
   iRange := iState.ToFloat( 4, 1.0 );
   if not iLevel.isProperCoord( iCoord ) then Exit( 0 );
   iLevel.LightFlag[ iCoord, LFBLOOD ] := True;
-  iLevel.BloodDecal( iCoord, NewDirection( 0 ), iAmount, iRange, iLevel.HookDelay );
+  iLevel.Presentation.BloodDecal( iCoord, NewDirection( 0 ), iAmount, iRange, iLevel.HookDelay );
   Result := 0;
 end;
 

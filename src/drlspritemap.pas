@@ -8,6 +8,7 @@ unit drlspritemap;
 interface
 uses classes, sysutils, math,
      vutil, vgltypes, vrltools, vgenerics, vvector, vcolor, vspriteengine, vtextures, vuid, vvisualmap, vanimation,
+     vdecals,
      dfdata, dfbeing, dfitem, dflevel, drlio, drlspritemapbase, drlvisual;
 
 // TODO : remove
@@ -56,6 +57,15 @@ type
   function ParticlePlacement( aUID : TUID; out aPosition : TVec2f; out aVisible : Boolean ) : Boolean;
   // Whether the thing is hidden by a clip until it appears.
   function Appearing( aUID : TUID ) : Boolean;
+  // Blood decals around aPosition, spread by aRange cells, appearing after
+  // aDelay ms; the level's cells decide where blood can stay.
+  procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
+  // Decals on aCoord disappear after aDelay ms.
+  procedure ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+  // TParticleDecalCallback: a landed particle leaves its decal.
+  procedure AddDecal( const aPosition : TVec3f; aDecalSprite : DWord; const aOrigin : TVec3f );
+  // A decal still appears or disappears.
+  function DecalsPending : Boolean;
 private
   FIO             : TDRLIO;
   FTextures       : TTextureManager;
@@ -81,7 +91,14 @@ private
   // Presented light of each cell, moving towards its current value.
   FCellLight      : array[0..MAXX] of array[0..MAXY] of Single;
   FLightSnap      : Boolean;
+  // Decals of the presented level, timed on the visual map's clock.
+  FDecals         : TDecalStore;
 private
+  // Presentation time aDelay ms from now.
+  function DecalTime( aDelay : Integer ) : QWord;
+  // Whether a landed particle's decal is one of the engine's blood decals.
+  function IsBloodDecal( aSprite : DWord ) : Boolean;
+  function GetBloodDecalSprite( aCoord, aOrigin : TCoord2D; aFloorSprite : DWord = 0 ) : DWord;
   procedure ApplyEffect;
   procedure UpdateLightMap( aTime : DWord );
   function CellLightTarget( aCoord : TCoord2D ) : Single;
@@ -109,6 +126,7 @@ private
 public
   property Marker : TCoord2D read FMarker write FMarker;
   property Target : TCoord2D read FTarget;
+  property Decals : TDecalStore read FDecals;
 end;
 
 
@@ -116,7 +134,7 @@ implementation
 
 uses vmath, viotypes, vvision, vgl3library, vnode,
      dfmap, dfthing, drlcontrollerbindings,
-     drlmarkers, drldecals, drlanimation;
+     drlmarkers, drlanimation;
 
 // The clip presenting a thing, if any: the first one claiming it.
 function ThingClip( aAnimations : TAnimationManager; aUID : TUID ) : TGFXThingAnimation;
@@ -163,6 +181,7 @@ begin
   FLevel      := nil;
   FLayer      := vlTarget;
   FLightSnap  := True;
+  FDecals     := TDecalStore.Create( NewArea( 1, 1, MAXX, MAXY ), 32, 4096 );
   FTargeting := False;
   FTargetList := TCoord2DArray.Create();
   //FOldTargetList := TCoord2DArray.Create();
@@ -200,6 +219,8 @@ begin
   FSpriteEngine.Clear;
   FVisualMap := aVisual;
   FLevel     := nil;
+  // A new visual map starts its own clock.
+  FDecals.Synchronize;
   if aVisual = nil then Exit;
   FLevel     := aVisual.Level;
   FLightSnap := True;
@@ -788,6 +809,7 @@ destructor TDRLSpriteMap.Destroy;
 begin
   FreeAndNil( FTargetList );
   //FreeAndNil( FOldTargetList );
+  FreeAndNil( FDecals );
   inherited Destroy;
 end;
 
@@ -1425,14 +1447,11 @@ begin
 end;
 
 procedure TDRLSpriteMap.PushDecals( aDarkness : Boolean );
-var iData  : TDecalArray;
-    iDecal : TDecal;
+var iDecal : TDecal;
     iPos   : TVec2i;
     iCoord : TCoord2D;
     iLight : Byte;
-    iHeld  : Boolean;
-    iFirst : QWord;
-    i      : Integer;
+    iTime  : QWord;
 //    iLQuad : TGLRawQColor;
   function GetLight( aPos : TVec2i ) : Byte;
   var iCoord   : TCoord2D;
@@ -1448,15 +1467,12 @@ var iData  : TDecalArray;
   end;
 
   begin
-  iData  := FLevel.Decals.Data;
-  iHeld  := FVisualMap.HoldsDecals;
-  iFirst := FLevel.Decals.Total - QWord( iData.Size );
-  for i := 0 to iData.Size - 1 do
+  iTime := FVisualMap.Time;
+  FDecals.Update( iTime );
+  for iDecal in FDecals.Data do
   begin
-    if iHeld and FVisualMap.DecalHeld( iFirst + QWord( i ) ) then Continue;
-    iDecal := iData[i];
-    if iDecal.Sprite = 0 then Continue;
-    iCoord := NewCoord2D( ( iDecal.Position.X + 16 ) div 32, ( iDecal.Position.Y + 16 ) div 32 );
+    if not TDecalStore.Shown( iDecal, iTime ) then Continue;
+    iCoord := FDecals.CellOf( iDecal.Position );
     if ( not FLevel.isProperCoord( iCoord ) ) or ( aDarkness and ( not FVisualMap.Visible( iCoord ) ) ) or ( not FVisualMap.Explored( iCoord ) ) then
       Continue;
 
@@ -1474,6 +1490,131 @@ var iData  : TDecalArray;
 
     with FSpriteEngine.Layers[ iDecal.Sprite div 100000 ] do
       PushXY( iDecal.Sprite mod 100000, 1, iPos, NewColor( iLight, iLight, iLight ), ColorZero, ColorBlack, ColorZero, DRL_Z_DECAL )
+  end;
+end;
+
+function TDRLSpriteMap.DecalTime( aDelay : Integer ) : QWord;
+begin
+  Exit( FVisualMap.Time + QWord( Max( aDelay, 0 ) ) );
+end;
+
+function TDRLSpriteMap.DecalsPending : Boolean;
+begin
+  Exit( ( FVisualMap <> nil ) and FDecals.Pending( FVisualMap.Time ) );
+end;
+
+procedure TDRLSpriteMap.ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+begin
+  if FVisualMap = nil then Exit;
+  FDecals.ClearCell( aCoord, DecalTime( aDelay ) );
+end;
+
+function TDRLSpriteMap.IsBloodDecal( aSprite : DWord ) : Boolean;
+var iDecal : DWord;
+begin
+  if aSprite = 0 then Exit( False );
+  for iDecal in FIO.EngineSprites.BloodDecals do
+    if iDecal = aSprite then Exit( True );
+  Exit( False );
+end;
+
+procedure TDRLSpriteMap.AddDecal( const aPosition : TVec3f; aDecalSprite : DWord; const aOrigin : TVec3f );
+var iPos    : TVec2i;
+    iCoord  : TCoord2D;
+    iOrigin : TCoord2D;
+begin
+  if FLevel = nil then Exit;
+  iPos.X := Round( aPosition.X ) + 16;
+  iPos.Y := Round( aPosition.Y ) + 16;
+  iCoord := FDecals.CellOf( iPos );
+  if IsBloodDecal( aDecalSprite ) then
+  begin
+    iOrigin := NewCoord2D( ( Round( aOrigin.X ) + 32 ) div 32,
+      ( Round( aOrigin.Y ) + 32 ) div 32 );
+    aDecalSprite := GetBloodDecalSprite( iCoord, iOrigin, aDecalSprite );
+    if aDecalSprite = 0 then Exit;
+  end
+  else
+  begin
+    if not FLevel.isProperCoord( iCoord ) then Exit;
+    if FLevel.cellFlagSet( iCoord, CF_LIQUID ) then Exit;
+    if FLevel.cellFlagSet( iCoord, CF_BLOCKMOVE ) then Exit;
+  end;
+  FDecals.Add( iPos, aDecalSprite, DecalTime( 0 ) );
+end;
+
+function TDRLSpriteMap.GetBloodDecalSprite( aCoord, aOrigin : TCoord2D; aFloorSprite : DWord ) : DWord;
+var iCell : TCell;
+begin
+  if not FLevel.isProperCoord( aCoord ) then Exit( 0 );
+  iCell := FLevel.Data.Cells[ FLevel.CellBottom[ aCoord ] ];
+  if CF_LIQUID    in iCell.Flags then Exit( 0 );
+  if CF_BLOCKMOVE in iCell.Flags then
+  begin
+    if aCoord.y >= aOrigin.y then Exit( 0 );
+    if not ( CF_BLOCKLOS in iCell.Flags ) then Exit( 0 ); // void check
+    aCoord.y := aCoord.y + 1;
+    if not FLevel.isProperCoord( aCoord ) then Exit( 0 );
+    iCell := FLevel.Data.Cells[ FLevel.CellBottom[ aCoord ] ];
+    if ( CF_BLOCKMOVE in iCell.Flags ) then Exit( 0 );
+    Exit( FIO.EngineSprites.WallBloodDecals[1 + FIO.VisualRNG.RLongInt( 3 )] );
+  end;
+  if aFloorSprite <> 0 then Exit( aFloorSprite );
+  Exit( FIO.EngineSprites.BloodDecals[1 + FIO.VisualRNG.RLongInt( 3 )] );
+end;
+
+procedure TDRLSpriteMap.BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
+var iShowAt   : QWord;
+    iCount    : Integer;
+    iPosition : TVec2i;
+    iOffset   : TVec2f;
+    iDirOffset: TVec2f;
+    iTCoord   : TCoord2D;
+    iOrigin   : TCoord2D;
+    iRange    : Single;
+    iCanBleed : DWord;
+    iSprite   : DWord;
+
+  function RandomNorm : Single;
+  var iU1, iU2 : Single;
+  begin
+    repeat iU1 := FIO.VisualRNG.RFloat until iU1 <> 0.0;
+    iU2 := FIO.VisualRNG.RFloat;
+    RandomNorm := Sqrt( -2.0 * Ln( iU1 ) ) * Cos( 2.0 * Pi * iU2 );
+  end;
+
+  function RandGuassian( aRadius : Single ) : TVec2f;
+  begin
+    if aRadius = 0.0 then Exit( Vec2f( 0.0, 0.0 ) );
+    repeat
+      Result.X := RandomNorm * aRadius * 0.3;
+      Result.Y := RandomNorm * aRadius * 0.3;
+    until ( Result.X * Result.X + Result.Y * Result.Y ) < aRadius * aRadius;
+  end;
+
+begin
+  if ( FLevel = nil ) or ( FIO.EngineSprites.BloodDecals[1] = 0 ) then Exit;
+  iRange := Clampf( aAmount / 3.0, 0.75, 2.5 ) * aRange;
+  iOrigin := aPosition;
+  // Direct wall stains approach the exposed face from the cell below.
+  if CF_BLOCKMOVE in FLevel.Data.Cells[ FLevel.CellBottom[ aPosition ] ].Flags then Inc( iOrigin.Y );
+  iCanBleed := GetBloodDecalSprite( aPosition, iOrigin );
+  iDirOffset.Init( aFrom.X * 0.5, aFrom.Y * 0.5 );
+  iShowAt := DecalTime( aDelay );
+  for iCount := 1 to aAmount do
+  begin
+    iOffset := RandGuassian( iRange );
+    iPosition.Init(
+      Math.Floor( ( aPosition.X + iOffset.X + iDirOffset.X ) * 32.0 ),
+      Math.Floor( ( aPosition.Y + iOffset.Y + iDirOffset.Y ) * 32.0 )
+    );
+    iTCoord := FDecals.CellOf( iPosition );
+    if iTCoord = aPosition then
+      iSprite := iCanBleed
+    else
+      iSprite := GetBloodDecalSprite( iTCoord, iOrigin );
+    if iSprite <> 0 then
+      FDecals.Add( iPosition, iSprite, iShowAt );
   end;
 end;
 

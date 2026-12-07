@@ -23,8 +23,6 @@ type IDRLPresentation = interface( IRLPresentation )
   procedure PainWindow( aDelay : Integer; out aFrom, aUntil : QWord );
   procedure Blink( aColor : Byte; aDuration : Word = 100; aDelay : DWord = 0 );
   procedure PulseBlood( aValue : Single );
-  // Whether the level's decals are drawn; placing them draws visual randomness.
-  function ShowsDecals : Boolean;
   function EngineSprites : TEngineSprites;
   // Sound ID an item plays when equipped: 'pickup' or 'reload'.
   function EquipSound : AnsiString;
@@ -33,9 +31,14 @@ type IDRLPresentation = interface( IRLPresentation )
   // A change made now to the cell is shown, with the neighbours derived
   // from it, once aDelay ms of the current action have been presented.
   procedure HoldCell( const aCoord : TCoord2D; aDelay : Integer );
-  // Decals numbered aFirst to aLast - 1, just added to the level's store,
-  // appear after aDelay ms.
-  procedure HoldDecals( aFirst, aLast : QWord; aDelay : Integer );
+  // Blood decals around aPosition, spread by aRange cells, appearing after
+  // aDelay ms. Placing them draws visual randomness where decals are shown.
+  procedure BloodDecal( aPosition : TCoord2D; aFrom : TDirection; aAmount : LongInt; aRange : Single; aDelay : Integer );
+  // Decals on aCoord disappear after aDelay ms, with a change of the cell
+  // made now.
+  procedure ClearDecals( const aCoord : TCoord2D; aDelay : Integer );
+  // Drops what is presented of the level, which is being cleared.
+  procedure Clear;
   // A thing just added appears after aDelay ms.
   procedure HideThing( aThing : TThing; aDelay : Integer );
   // A thing about to be removed, still in the level, disappears after
