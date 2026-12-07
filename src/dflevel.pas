@@ -1794,7 +1794,6 @@ end;
 
 function TLevel.PlaceFluid( const aCoord : TCoord2D; aFluid : Byte ) : Boolean;
 var iCellID : Byte;
-    iItem   : TItem;
 begin
   iCellID := GetCell( aCoord );
   if CF_CRITICAL in FData.Cells[ iCellID ].Flags then Exit( False );
@@ -1805,9 +1804,7 @@ begin
   begin
     if not ( CF_LIQUID in FData.Cells[ iCellID ].Flags ) then
       CallDestroyHook( aCoord, iCellID, Damage_None );
-    iItem := Item[ aCoord ];
-    if Assigned( iItem ) and not ( iItem.Flags[ IF_UNIQUE ] or iItem.Flags[ IF_NODESTROY ] ) then
-      iItem.Discard;
+    DestroyItem( aCoord );
   end;
   Exit( True );
 end;
