@@ -238,7 +238,7 @@ constructor TDRLGFXIO.Create( aDriver : TSDLIODriver; aSettings : TDRLConfigurat
 begin
   FIODriver   := aDriver;
 
-  FTextures  := TTextureManager.Create( False );
+  FTextures  := TTextureManager.Create;
   TSDLIODriver( FIODriver ).ShowMouse( False );
 
   FMCursor   := TDRLMouseCursor.Create( FTextures );
@@ -287,10 +287,8 @@ begin
   State.Init(L);
   iTexture := LuaGFXIO( L ).FTextures.Textures[ State.ToString(1) ];
   if iTexture = nil then State.Error( 'Texture not found: '+State.ToString(1) );
-  if State.IsBoolean( 2 ) and State.ToBoolean( 2 ) then iTexture.Blend := True;
-  if State.IsBoolean( 3 ) and State.ToBoolean( 3 ) then iTexture.is3D  := True;
   if iTexture.GLTexture = 0
-    then iTexture.Upload
+    then iTexture.Upload( State.IsBoolean( 2 ) and State.ToBoolean( 2 ), State.IsBoolean( 3 ) and State.ToBoolean( 3 ) )
     else Log( LOGWARN, 'Texture redefinition: '+State.ToString(1) );
   Result := 0;
 end;
@@ -310,7 +308,7 @@ var State     : TLuaGameStack;
     LoadTexture := iTextures.Textures[ State.ToString( aIndex ) ];
     if LoadTexture = nil then State.Error( 'register_sprite_sheet - texture not found : "'+State.ToString( aIndex )+'"!');
     if LoadTexture.GLTexture = 0 then
-      LoadTexture.Upload;
+      LoadTexture.Upload( False );
     if LoadTexture.Size.X * LoadTexture.Size.Y = 0 then State.Error( 'register_sprite_sheet - texture malformed : "'+State.ToString( aIndex )+'"!');
   end;
 
@@ -380,9 +378,8 @@ var iImage       : TImage;
 begin
   iImage := LoadImage( 'font.dat' );
   iImage.SubstituteColor( ColorBlack, ColorZero );
-  iFontTexture := FTextures.AddImage( 'default_font', iImage, False );
-  FTextures[ iFontTexture ].Image.SubstituteColor( ColorBlack, ColorZero );
-  FTextures[ iFontTexture ].Upload;
+  iFontTexture := FTextures.AddImage( 'default_font', iImage );
+  FTextures[ iFontTexture ].Upload( False );
   Exit( TBitmapFont.CreateFromGrid( FTextures[ iFontTexture ], 32, 256-32, 32 ) );
 end;
 
@@ -425,9 +422,9 @@ begin
     FreeAndNil( iStream );
     FreeAndNil( iCoreData );
   end;
-  iFontTexture := FTextures.AddImage( iFontName, iImage, False );
-  FTextures[ iFontTexture ].Image.SubstituteColor( ColorBlack, ColorZero );
-  FTextures[ iFontTexture ].Upload;
+  iImage.SubstituteColor( ColorBlack, ColorZero );
+  iFontTexture := FTextures.AddImage( iFontName, iImage );
+  FTextures[ iFontTexture ].Upload( False );
 
   iFont := TBitmapFont.CreateFromGrid( FTextures[ iFontTexture ], 32, 256-32, 32 );
 
@@ -1333,27 +1330,26 @@ begin
 end;
 
 procedure TDRLGFXIO.RenderUIBackground( aTexture : TTextureID; aZ : Integer = 0 );
-var iImage          : TImage;
-    iMin, iMax      : TGLVec2f;
-    iSize, iSz, iTC : TGLVec2f;
+var iTexture   : TTexture;
+    iMin, iMax : TGLVec2f;
+    iSize, iSz : TGLVec2f;
 begin
   if aTexture = 0 then Exit;
-  iImage := FTextures.Texture[ aTexture ].Image;
-  iTC.Init( iImage.RawX / iImage.SizeX, iImage.RawY / iImage.SizeY );
+  iTexture := FTextures.Texture[ aTexture ];
 
   iSize.Init( Driver.GetSizeX, Driver.GetSizeY );
   iMin.Init( 0,0 );
   iMax := iSize - GLVec2f( 1, 1 );
 
-  if (iImage.RawX / iImage.RawY) > (iSize.X / iSize.Y) then
+  if (iTexture.Size.X / iTexture.Size.Y) > (iSize.X / iSize.Y) then
   begin
-    iSz.X  := iImage.RawX * (FIODriver.GetSizeY / iImage.RawY);
+    iSz.X  := iTexture.Size.X * (FIODriver.GetSizeY / iTexture.Size.Y);
     iMin.X := ( FIODriver.GetSizeX - iSz.X ) / 2;
     iMax.X := iMin.X + iSz.X;
   end
   else
   begin
-    iSz.Y  := iImage.RawY * (FIODriver.GetSizeX / iImage.RawX);
+    iSz.Y  := iTexture.Size.Y * (FIODriver.GetSizeX / iTexture.Size.X);
     iMin.Y := ( FIODriver.GetSizeY - iSz.Y ) / 2;
     iMax.Y := iMin.Y + iSz.Y;
   end;
@@ -1361,8 +1357,8 @@ begin
   QuadSheet.PushTexturedQuad(
     GLVec2i(Floor(iMin.X), Floor(iMin.Y)),
     GLVec2i(Floor(iMax.X), Floor(iMax.Y)),
-    GLVec2f(0,0),iTC,
-    FTextures.Texture[ aTexture ].GLTexture,
+    GLVec2f(0,0), GLVec2f(1,1),
+    iTexture.GLTexture,
     aZ
   );
 end;
