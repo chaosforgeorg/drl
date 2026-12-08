@@ -744,29 +744,59 @@ function core.is_challenge( chal_id )
 	return CHALLENGE == chal_id or SCHALLENGE == chal_id
 end
 
--- Secondary entries name challenges the way the challenge menu resolves them.
-local function allows_secondary( primary, secondary )
-	for _, entry in ipairs( primary.secondary or {} ) do
-		if "challenge_"..string.lower( entry ) == secondary.id then return true end
-	end
-	return false
-end
-
-local function validate_requirements( kind, id, r )
-	if not ( r and r.schallenge ) then return end
-	local prefix = kind.." '"..id.."': "
-	local first  = chal[ r.challenge or "" ]
-	local second = chal[ r.schallenge ]
-	assert( first,  prefix.."unknown challenge '"..tostring( r.challenge ).."'!" )
-	assert( second, prefix.."unknown secondary challenge '"..r.schallenge.."'!" )
-	assert( allows_secondary( first, second ) or allows_secondary( second, first ),
-		prefix..first.id.." and "..second.id.." cannot be played together!" )
-end
-
 -- Called by the engine once every module has finished loading.
 function core.validate()
-	for _, m in ipairs( medals ) do validate_requirements( "Medal", m.id, m.requirements ) end
-	for _, b in ipairs( badges ) do validate_requirements( "Badge", b.id, b.requirements ) end
+	-- Secondary entries name challenges the way the challenge menu resolves them.
+	local function secondary_id( entry )
+		return "challenge_"..string.lower( entry )
+	end
+
+	local function allows_secondary( primary, secondary )
+		for _, entry in ipairs( primary.secondary or {} ) do
+			if secondary_id( entry ) == secondary.id then return true end
+		end
+		return false
+	end
+
+	local function validate_requirements( kind, id, r )
+		if not r then return end
+		local prefix = kind.." '"..id.."': "
+		if r.challenge and r.challenge ~= "" then
+			assert( chal[ r.challenge ], prefix.."unknown challenge '"..r.challenge.."'!" )
+		end
+		if r.schallenge then
+			local first  = chal[ r.challenge or "" ]
+			local second = chal[ r.schallenge ]
+			assert( first,  prefix.."secondary challenge requires a primary challenge!" )
+			assert( second, prefix.."unknown secondary challenge '"..r.schallenge.."'!" )
+			assert( allows_secondary( first, second ) or allows_secondary( second, first ),
+				prefix..first.id.." and "..second.id.." cannot be played together!" )
+		end
+	end
+
+	local perk_owners = { "traits", "klasses", "ais", "chal", "levels", "beings", "items" }
+
+	for _, m in ipairs( medals ) do
+		validate_requirements( "Medal", m.id, m.requirements )
+	end
+	for _, b in ipairs( badges ) do
+		validate_requirements( "Badge", b.id, b.requirements )
+		if b.klass ~= "" then
+			assert( klasses[ b.klass ], "Badge '"..b.id.."': unknown klass '"..b.klass.."'!" )
+		end
+	end
+	for _, c in ipairs( chal ) do
+		for _, entry in ipairs( c.secondary or {} ) do
+			assert( chal[ secondary_id( entry ) ], "Challenge '"..c.id.."': unknown secondary '"..entry.."'!" )
+		end
+	end
+	for _, storage in ipairs( perk_owners ) do
+		for _, owner in ipairs( _G[ storage ] ) do
+			for _, perk_id in ipairs( owner.perks or {} ) do
+				assert( perks[ perk_id ], storage.." '"..owner.id.."': unknown perk '"..perk_id.."'!" )
+			end
+		end
+	end
 end
 
 function core.has_trait_tag( tag )
