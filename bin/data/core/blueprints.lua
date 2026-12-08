@@ -53,6 +53,7 @@ core.register_blueprint "trait"
 	master          = { false, core.TBOOL,   false },
 	abbr            = { true,  core.TSTRING },
 	perks           = { false, core.TARRAY( core.TSTRING ) },
+	tags            = { false, core.TARRAY( core.TSTRING ), {} },
 	runtime         = { false, core.TTABLE },
 
 	OnPick          = { false, core.TFUNC }, -- each rank gained

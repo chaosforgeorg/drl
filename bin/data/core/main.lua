@@ -106,6 +106,10 @@ local function add_perks( self, perks )
 end
 
 register_trait = core.register_storage( "traits", "trait", function( trait )
+	-- Hybrid table: ordered array for display, keys for lookup.
+	for _, tag in ipairs( trait.tags ) do
+		trait.tags[ tag ] = true
+	end
 	local runtime_id
 	if trait.runtime and next( trait.runtime ) then
 		runtime_id = "perk_trait_"..trait.id
@@ -736,6 +740,15 @@ end
 
 function core.is_challenge( chal_id )
 	return CHALLENGE == chal_id or SCHALLENGE == chal_id
+end
+
+function core.has_trait_tag( tag )
+	for i = 1,traits.__counter do
+		if traits[i].tags[ tag ] and player:get_trait( i ) > 0 then
+			return true
+		end
+	end
+	return false
 end
 
 function core.proto_weight( proto, weights, one_only )

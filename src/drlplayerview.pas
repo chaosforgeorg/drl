@@ -35,6 +35,7 @@ type TTraitViewEntry = record
   Name      : Ansistring;
   Quote     : Ansistring;
   Desc      : Ansistring;
+  Tags      : Ansistring;
   Requires  : Ansistring;
   Blocks    : Ansistring;
   Available : Boolean;
@@ -123,7 +124,7 @@ end;
 implementation
 
 uses sysutils, math, variants,
-     vutil, vtig, vtigio, vlua,
+     vutil, vtig, vtigio, vlua, vluatable,
      dflevel, drlcommand, drlinventory, drlperk;
 
 constructor TPlayerView.Create( aSession : TDRLSession; aInitialState : TPlayerViewState = PLAYERVIEW_INVENTORY );
@@ -700,6 +701,8 @@ begin
   begin
     VTIG_Text('');
     VTIG_Text( FTraits[iSelected].Name, LightRed );
+    if FTraits[iSelected].Tags <> '' then
+      VTIG_FreeLabel( FTraits[iSelected].Tags, Point( -VTIG_Length( FTraits[iSelected].Tags ) - 1, 1 ), DarkGray );
     VTIG_Ruler;
     if FTraits[iSelected].Quote <> '' then
     begin
@@ -819,6 +822,7 @@ var iEntry    : TTraitViewEntry;
     iTrait, i : byte;
     iTraits   : Variant;
     iName     : AnsiString;
+    iTag      : TLuaIndexValue;
     iNID      : Word;
     iValue    : Word;
     iSize     : Word;
@@ -866,6 +870,18 @@ begin
     try
       iEntry.Quote := getString('quote');
       iEntry.Desc  := getString('desc');
+      iEntry.Tags  := '';
+      with GetTable('tags') do
+      try
+        for iTag in IPairs do
+        begin
+          if iTag.Index > 1 then iEntry.Tags += ', ';
+          iEntry.Tags += '{!' + iTag.Value.ToString + '}';
+        end;
+      finally
+        Free;
+      end;
+      if iEntry.Tags <> '' then iEntry.Tags := '[' + iEntry.Tags + ']';
     finally
       Free;
     end;
