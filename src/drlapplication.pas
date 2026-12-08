@@ -323,6 +323,7 @@ begin
   FLua.CallDefaultResult := True;
   FSessionHooks := LoadHooks( FLua, [FCoreModuleID], SessionHooks );
   SafeCallModuleHook(Hook_OnLoad, []);
+  FLua.Call( ['core', 'validate'], [] );
   // Restores achievements whose unlock did not reach the store when earned.
   FStore.ReconcileAchievements( FHOF.GetEarnedAchievements );
   IO.Reconfigure(Config);

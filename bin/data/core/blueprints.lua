@@ -91,6 +91,7 @@ core.register_blueprint "requirements"
 {
 	winonly    = { false, core.TBOOL },
 	challenge  = { false, core.TSTRING },
+	schallenge = { false, core.TSTRING },
 	difficulty = { false, core.TNUMBER },
 	kills      = { false, core.TNUMBER },
 	trait      = { false, core.TNUMBER },

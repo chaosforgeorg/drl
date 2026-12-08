@@ -265,6 +265,7 @@ function core.check_award_requirements( t )
 			return false
 		end
 	end
+	if t.schallenge and not core.is_challenge( t.schallenge ) then return false end
 	if t.kills then
 		if statistics.unique_kills < statistics.max_unique_kills * t.kills then
 			return false
@@ -285,6 +286,7 @@ local function copy_master_requirements( source, trait )
 	{
 		winonly    = true,
 		challenge  = source.challenge,
+		schallenge = source.schallenge,
 		difficulty = source.difficulty,
 		kills       = source.kills,
 		trait       = trait,
@@ -740,6 +742,31 @@ end
 
 function core.is_challenge( chal_id )
 	return CHALLENGE == chal_id or SCHALLENGE == chal_id
+end
+
+-- Secondary entries name challenges the way the challenge menu resolves them.
+local function allows_secondary( primary, secondary )
+	for _, entry in ipairs( primary.secondary or {} ) do
+		if "challenge_"..string.lower( entry ) == secondary.id then return true end
+	end
+	return false
+end
+
+local function validate_requirements( kind, id, r )
+	if not ( r and r.schallenge ) then return end
+	local prefix = kind.." '"..id.."': "
+	local first  = chal[ r.challenge or "" ]
+	local second = chal[ r.schallenge ]
+	assert( first,  prefix.."unknown challenge '"..tostring( r.challenge ).."'!" )
+	assert( second, prefix.."unknown secondary challenge '"..r.schallenge.."'!" )
+	assert( allows_secondary( first, second ) or allows_secondary( second, first ),
+		prefix..first.id.." and "..second.id.." cannot be played together!" )
+end
+
+-- Called by the engine once every module has finished loading.
+function core.validate()
+	for _, m in ipairs( medals ) do validate_requirements( "Medal", m.id, m.requirements ) end
+	for _, b in ipairs( badges ) do validate_requirements( "Badge", b.id, b.requirements ) end
 end
 
 function core.has_trait_tag( tag )
