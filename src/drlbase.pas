@@ -2049,6 +2049,7 @@ begin
         SetLevel( TLevel.CreateFromStream( iStream, FContext, GameRNG, FData ) );
         FLevel.Place( FPlayer, FPlayer.Position );
         FLevel.Particles.ReadFromStream( iStream );
+        FIO.ReadPresentation( iStream );
       end;
     finally
       FreeAndNil( iGameRNG );
@@ -2132,6 +2133,7 @@ begin
   begin
     FLevel.WriteToStream( Stream );
     FLevel.Particles.WriteToStream( Stream );
+    FIO.WritePresentation( Stream );
   end;
 
   FreeAndNil( Stream );

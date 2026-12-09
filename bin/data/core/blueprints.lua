@@ -40,6 +40,7 @@ core.register_blueprint "difficulty"
 	req_skill     = { false, core.TNUMBER, 0 },
 	req_exp       = { false, core.TNUMBER, 0 },
 	speed         = { false, core.TNUMBER, 1 },
+	resist_level  = { false, core.TNUMBER, 0 },
 }
 
 core.register_blueprint "trait"
@@ -52,6 +53,7 @@ core.register_blueprint "trait"
 	master          = { false, core.TBOOL,   false },
 	abbr            = { true,  core.TSTRING },
 	perks           = { false, core.TARRAY( core.TSTRING ) },
+	tags            = { false, core.TARRAY( core.TSTRING ), {} },
 	runtime         = { false, core.TTABLE },
 
 	OnPick          = { false, core.TFUNC }, -- each rank gained
@@ -89,6 +91,7 @@ core.register_blueprint "requirements"
 {
 	winonly    = { false, core.TBOOL },
 	challenge  = { false, core.TSTRING },
+	schallenge = { false, core.TSTRING },
 	difficulty = { false, core.TNUMBER },
 	kills      = { false, core.TNUMBER },
 	trait      = { false, core.TNUMBER },

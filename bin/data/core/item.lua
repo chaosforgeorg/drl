@@ -187,15 +187,16 @@ function item:apply_mod_array( ma )
 end
 
 function item:reset_resistances()
-	if self.__proto.resist then
-		self.resist.bullet   = (self.__proto.resist.bullet or 0)
-		self.resist.shrapnel = (self.__proto.resist.shrapnel or 0)
-		self.resist.melee    = (self.__proto.resist.melee or 0)
-		self.resist.fire     = (self.__proto.resist.fire or 0)
-		self.resist.acid     = (self.__proto.resist.acid or 0)
-		self.resist.plasma   = (self.__proto.resist.plasma or 0)
-		self.resist.cold     = (self.__proto.resist.cold or 0)
-		self.resist.poison   = (self.__proto.resist.poison or 0)
+	local presist = self.__proto.resist
+	if presist then
+		self.resist.bullet   = core.resolve_resist( presist.bullet or 0 )
+		self.resist.shrapnel = core.resolve_resist( presist.shrapnel or 0 )
+		self.resist.melee    = core.resolve_resist( presist.melee or 0 )
+		self.resist.fire     = core.resolve_resist( presist.fire or 0 )
+		self.resist.acid     = core.resolve_resist( presist.acid or 0 )
+		self.resist.plasma   = core.resolve_resist( presist.plasma or 0 )
+		self.resist.cold     = core.resolve_resist( presist.cold or 0 )
+		self.resist.poison   = core.resolve_resist( presist.poison or 0 )
 	else
 		self.resist.bullet   = 0
 		self.resist.shrapnel = 0

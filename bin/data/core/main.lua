@@ -106,6 +106,10 @@ local function add_perks( self, perks )
 end
 
 register_trait = core.register_storage( "traits", "trait", function( trait )
+	-- Hybrid table: ordered array for display, keys for lookup.
+	for _, tag in ipairs( trait.tags ) do
+		trait.tags[ tag ] = true
+	end
 	local runtime_id
 	if trait.runtime and next( trait.runtime ) then
 		runtime_id = "perk_trait_"..trait.id
@@ -261,6 +265,7 @@ function core.check_award_requirements( t )
 			return false
 		end
 	end
+	if t.schallenge and not core.is_challenge( t.schallenge ) then return false end
 	if t.kills then
 		if statistics.unique_kills < statistics.max_unique_kills * t.kills then
 			return false
@@ -281,6 +286,7 @@ local function copy_master_requirements( source, trait )
 	{
 		winonly    = true,
 		challenge  = source.challenge,
+		schallenge = source.schallenge,
 		difficulty = source.difficulty,
 		kills       = source.kills,
 		trait       = trait,
@@ -488,7 +494,7 @@ register_being         = core.register_storage( "beings", "being", function( bp 
 			self:add_property( "resist", {} )
 			if bp.resist then
 				for k,v in pairs( bp.resist ) do
-					self.resist[ k ] = v
+					self.resist[ k ] = core.resolve_resist( v )
 				end
 			end
 			-- Explicit parent constructors must not reapply defaults or perks.
@@ -611,7 +617,7 @@ register_item          = core.register_storage( "items", "item", function( ip )
 			self:add_property( "resist", {} )
 			if ip.resist then
 				for k,v in pairs( ip.resist ) do
-					self.resist[ k ] = v
+					self.resist[ k ] = core.resolve_resist( v )
 				end
 			end
 			self:add_property( "group", ip.group or "" )
@@ -736,6 +742,70 @@ end
 
 function core.is_challenge( chal_id )
 	return CHALLENGE == chal_id or SCHALLENGE == chal_id
+end
+
+-- Called by the engine once every module has finished loading.
+function core.validate()
+	-- Secondary entries name challenges the way the challenge menu resolves them.
+	local function secondary_id( entry )
+		return "challenge_"..string.lower( entry )
+	end
+
+	local function allows_secondary( primary, secondary )
+		for _, entry in ipairs( primary.secondary or {} ) do
+			if secondary_id( entry ) == secondary.id then return true end
+		end
+		return false
+	end
+
+	local function validate_requirements( kind, id, r )
+		if not r then return end
+		local prefix = kind.." '"..id.."': "
+		if r.challenge and r.challenge ~= "" then
+			assert( chal[ r.challenge ], prefix.."unknown challenge '"..r.challenge.."'!" )
+		end
+		if r.schallenge then
+			local first  = chal[ r.challenge or "" ]
+			local second = chal[ r.schallenge ]
+			assert( first,  prefix.."secondary challenge requires a primary challenge!" )
+			assert( second, prefix.."unknown secondary challenge '"..r.schallenge.."'!" )
+			assert( allows_secondary( first, second ) or allows_secondary( second, first ),
+				prefix..first.id.." and "..second.id.." cannot be played together!" )
+		end
+	end
+
+	local perk_owners = { "traits", "klasses", "ais", "chal", "levels", "beings", "items" }
+
+	for _, m in ipairs( medals ) do
+		validate_requirements( "Medal", m.id, m.requirements )
+	end
+	for _, b in ipairs( badges ) do
+		validate_requirements( "Badge", b.id, b.requirements )
+		if b.klass ~= "" then
+			assert( klasses[ b.klass ], "Badge '"..b.id.."': unknown klass '"..b.klass.."'!" )
+		end
+	end
+	for _, c in ipairs( chal ) do
+		for _, entry in ipairs( c.secondary or {} ) do
+			assert( chal[ secondary_id( entry ) ], "Challenge '"..c.id.."': unknown secondary '"..entry.."'!" )
+		end
+	end
+	for _, storage in ipairs( perk_owners ) do
+		for _, owner in ipairs( _G[ storage ] ) do
+			for _, perk_id in ipairs( owner.perks or {} ) do
+				assert( perks[ perk_id ], storage.." '"..owner.id.."': unknown perk '"..perk_id.."'!" )
+			end
+		end
+	end
+end
+
+function core.has_trait_tag( tag )
+	for i = 1,traits.__counter do
+		if traits[i].tags[ tag ] and player:get_trait( i ) > 0 then
+			return true
+		end
+	end
+	return false
 end
 
 function core.proto_weight( proto, weights, one_only )

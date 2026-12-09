@@ -34,6 +34,7 @@ type TMainMenuView = class( TDRLLayer )
   procedure Update( aDTime : Integer; aActive : Boolean ); override;
   function IsFinished : Boolean; override;
   function IsModal : Boolean; override;
+  function HandleInput( aInput : Integer ) : Boolean; override;
   destructor Destroy; override;
 protected
   procedure Render;
@@ -98,7 +99,7 @@ implementation
 
 uses math, sysutils,
      vutil, vtig, vtigio, vgltypes, vlua, vluavalue,
-     drlgfxio, drlaudio, drlplayerview, drlhelpview, drlsettingsview, drlpagedview;
+     drlgfxio, drlaudio, drlkeybindings, drlplayerview, drlhelpview, drlsettingsview, drlpagedview;
 
 const ChallengeType : array[1..4] of TMainMenuEntry =
 ((
@@ -1000,6 +1001,18 @@ end;
 function TMainMenuView.IsModal : Boolean;
 begin
   Exit( True );
+end;
+
+function TMainMenuView.HandleInput( aInput : Integer ) : Boolean;
+begin
+  if TInputKey( aInput ) in [ INPUT_QUIT, INPUT_HARDQUIT ] then
+  begin
+    FMode := MAINMENU_DONE;
+    FSession.SetState( DSQUIT );
+    if FResult <> nil then FResult.Quit := True;
+    Exit( True );
+  end;
+  Exit( False );
 end;
 
 procedure TMainMenuView.ReloadArrays;

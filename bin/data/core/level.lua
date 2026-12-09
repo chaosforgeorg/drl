@@ -1,14 +1,3 @@
-function level:flood_tile( pos, cell, destroy )
-	local cell_data = cells[ level:get_cell( pos ) ]
-	if not cell_data.flags[ CF_CRITICAL ] then
-		level:set_cell_and_hp( pos, cell )
-		if destroy then 
-			if not cell_data.flags[ CF_LIQUID ] and cell_data.OnDestroy then cell_data.OnDestroy(pos) end
-			level:try_destroy_item( pos )
-		end
-	end
-end
-
 -- Starts fluid_id flooding from source, spreading one front step inside
 -- target every tick_rate ticks ( see perk_incremental_flood ). A flood of
 -- fluid_id already in progress gains source as another front cell, and
@@ -38,9 +27,8 @@ function level:start_flood( fluid_id, source, target, tick_rate )
 		flood.target    = target:clone()
 		flood.tick_rate = tick_rate
 	end
-	self:set_cell_and_hp( source, fluid_id )
+	self:flood_tile( source, fluid_id )
 	self:set_light_flag( source, LFFLOOD, true )
-	self:recalc_fluids()
 end
 
 -- Keeps the floods started with level:start_flood out of fluid_id cells, so
@@ -62,7 +50,7 @@ end
 function level:destroy_to( c, cell_id, opt_style )
 	local cell = cells[ level.map[ c ] ]
 	if not cell.flags[ CF_NOCHANGE ] then
-		level:set_cell_and_hp( c, cell_id )
+		level:set_cell( c, cell_id )
 		if opt_style and opt_style > 0 then
 			level:set_raw_style( c, opt_style - 1 )
 		end

@@ -3,6 +3,7 @@ function drl.register_traits()
 	register_trait "ironman"
 	{
 		name   = "Ironman",
+		tags   = { "health" },
 		quote  = "\"Just a couple of broken ribs, it's nothing. To stop me... you've got to smash my head or take my heart out.\"",
 		desc   = "You're a diehard piece of shit. You'll keep on fighting until all your bones are broken and you have no blood left. Every level of this trait increases your health by 20% of your starting HP. Additionally bullet, shrapnel and melee resistance goes up by 10% per level.",
 		abbr   = "Iro",
@@ -303,6 +304,7 @@ function drl.register_traits()
 	register_trait "badass"
 	{
 		name   = "Badass",
+		tags   = { "health" },
 		quote  = "\"Who's the man? I'm the man! How bad? Real bad! I'm a 12.0 on a 10.0 scale of badness!\"",
 		desc   = "You're the ultimate badass. Your blood runs so cold that it could make Hell freeze over (if they weren't too scared to take you). For each level, your maximum health before decay sets in is 50% higher, and you're knocked back one space less.",
 		author = "Malek",
@@ -380,6 +382,7 @@ function drl.register_traits()
 	register_trait "vampyre"
 	{
 		name   = "Vampyre",
+		tags   = { "health" },
 		quote  = "\"I crave for blood on this kind of night...\"",
 		desc   = "You hunger for blood! Each time you finish off an opponent with a melee attack, 10% of the target's max HP is added to your HP.",
 		author = "Kornel",
@@ -531,6 +534,7 @@ function drl.register_traits()
 	register_trait "regenerator"
 	{
 		name   = "Regenerator",
+		tags   = { "health" },
 		quote  = "",
 		desc   = "Your skin has unnatural healing abilities. You regenerate up to 20 HP at a rate of +1 per turn.",
 		author = "Kornel",
@@ -659,6 +663,7 @@ function drl.register_traits()
 	register_trait "survivalist"
 	{
 		name   = "Survivalist",
+		tags   = { "health" },
 		quote  = "\"You want a piece of me? C'mon, c'mon. Come at me with it!\"",
 		desc   = "You're the mean motherfucker who gets through every predicament! Half the time you completely shrug off damage that would graze others and you heal over 100% using simple medpacks! Additionally small medpacks and globes are twice as effective!",
 		abbr   = "MSv",

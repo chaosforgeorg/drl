@@ -1361,7 +1361,7 @@ local function event_flood_mark( c, nid )
 end
 
 -- Advances the back by one column and marks its ragged edge as front.
-local function event_flood_back_step( data, destroy )
+local function event_flood_back_step( data )
 	local dir   = data.direction
 	data.back   = data.back + dir
 	local back  = data.back
@@ -1369,7 +1369,7 @@ local function event_flood_back_step( data, destroy )
 	if back < 1 or back > MAXX then return end
 	local nid = cells[ data.cell ].nid
 	for y = 1,MAXY do
-		level:flood_tile( coord( back, y ), data.cell, destroy )
+		level:flood_tile( coord( back, y ), data.cell )
 	end
 	local partial = ahead >= 1 and ahead <= MAXX
 	local switch  = false
@@ -1377,29 +1377,27 @@ local function event_flood_back_step( data, destroy )
 		local edge = back
 		if partial then
 			if switch then
-				level:flood_tile( coord( ahead, y ), data.cell, destroy )
+				level:flood_tile( coord( ahead, y ), data.cell )
 				edge = ahead
 			end
 			if math.random(4) == 1 then switch = not switch end
 		end
 		event_flood_mark( coord( edge, y ), nid )
 	end
-	level:recalc_fluids()
 end
 
 -- Spreads the front one step, only from the back's column onwards where it
 -- still matters; its first step floods the edge column and marks it as front.
-local function event_flood_front_step( data, destroy )
+local function event_flood_front_step( data )
 	local dir = data.direction
 	if not data.seeded then
 		data.seeded = true
 		local nid = cells[ data.cell ].nid
 		for y = 1,MAXY do
 			local c = coord( data.edge, y )
-			level:flood_tile( c, data.cell, destroy )
+			level:flood_tile( c, data.cell )
 			event_flood_mark( c, nid )
 		end
-		level:recalc_fluids()
 		return
 	end
 	local back = data.back
@@ -1434,16 +1432,15 @@ end
 
 function generator.events_flood_tick()
 	local data    = level.data.event
-	local destroy = cells[ data.cell ].flags[ CF_HAZARD ]
 	-- The front goes first, so seeds the back places spread only on a later step.
 	data.front_time = data.front_time + 1
 	if data.front_time >= data.front_step then
 		data.front_time = 0
-		event_flood_front_step( data, destroy )
+		event_flood_front_step( data )
 	end
 	data.back_time = data.back_time + 1
 	if data.back_time >= data.step then
 		data.back_time = 0
-		event_flood_back_step( data, destroy )
+		event_flood_back_step( data )
 	end
 end

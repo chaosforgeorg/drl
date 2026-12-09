@@ -102,7 +102,6 @@ end;
 
 procedure TParticleStore.Initialize( aEmitters : TEmitterData; aEngine : TParticleEngine );
 begin
-  if FEngine <> nil then FEngine.DecalCallback := nil;
   FEmitters := aEmitters;
   FEngine := aEngine;
 end;

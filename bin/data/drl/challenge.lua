@@ -995,10 +995,12 @@ function drl.register_challenges()
 	register_badge "masochism5"
 	{
 		name  = "Masochist Diamond Badge",
-		desc  = "Complete AoMs on N! w/o Iro/Bad",
+		desc  = "Complete AoMs on N! w/o {!health} traits",
 		level = 5,
 		challenge = "challenge_aoms",
-		requirements = { winonly = true, difficulty = DIFF_NIGHTMARE, condition = function() return not player:has_trait( "badass" ) and not player:has_trait( "ironman" ) end },
+		requirements = { winonly = true, difficulty = DIFF_NIGHTMARE, condition = function()
+			return not core.has_trait_tag( "health" )
+		end },
 	}
 
 	register_badge "masochism6"
