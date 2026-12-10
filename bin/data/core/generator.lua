@@ -697,6 +697,9 @@ function generator.generate_tiled_level( settings )
 			for _,r in ipairs( rooms ) do
 				level:fill( wall_cell, r )
 			end
+			if settings.ring_clear then
+				generator.ring_clear( result.area, 25, coord( corridor, corridor ), false, nil, true )
+			end
 			core.log("generator.generate_tiled_level() - fluid placement" )
 			local fluid_cell = cells[settings.fluid].nid
 			generator.transform_around( level, { floor_cell }, fluid_cell, { floor_cell, fluid_cell }, 8, 8, larea:shrinked( 2 ) )
@@ -736,7 +739,7 @@ function generator.generate_tiled_level( settings )
 		end
 --]]
 
-		if settings.ring_clear and corridor > 1 then
+		if settings.ring_clear and corridor > 1 and not settings.fluid then
 			generator.ring_clear( result.area, 25, coord( corridor, corridor ), false, nil, true )
 		end
 	end
@@ -993,19 +996,22 @@ function generator.ring_clear( a, count, fill_range, force, wall_id, safe )
 		return ( not attempt ) or work
 	end
 
-	for i = 0,count-1 do
+	local size = a:dim()
+	local rows = math.min( count, size.y )
+	local cols = math.min( count, size.x )
+	for i = 0,rows-1 do
 		local la = a:shrinked( coord( 0, i ) )
 		if not scan( area( la.a, coord( la.b.x, la.a.y ) ) ) and not force then break end
 	end
-	for i = 0,count-1 do
+	for i = 0,rows-1 do
 		local la = a:shrinked( coord( 0, i ) )
 		if not scan( area( coord( la.a.x, la.b.y ), la.b ) ) and not force then break end
 	end
-	for i = 0,count-1 do
+	for i = 0,cols-1 do
 		local la = a:shrinked( coord( i, 0 ) )
 		if not scan( area( la.a, coord( la.a.x, la.b.y ) ) ) and not force then break end
 	end
-	for i = 0,count-1 do
+	for i = 0,cols-1 do
 		local la = a:shrinked( coord( i, 0 ) )
 		if not scan( area( coord( la.b.x, la.a.y ), la.b ) ) and not force then break end
 	end
