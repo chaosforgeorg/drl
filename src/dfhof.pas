@@ -676,6 +676,8 @@ var iChals     : TIntHashMap;
 
   begin
     iDiff    := StrToInt( aElement.GetAttribute('difficulty') );
+    // Recorded with a custom difficulty that is not loaded now.
+    if not FLua.Defined( ['diff',iDiff] ) then Exit;
     iChal    := aElement.GetAttribute('challenge');
     iChalIDX := 0;
     if iChal <> '' then
@@ -700,7 +702,8 @@ var iChals     : TIntHashMap;
     iString += Padded(iName,17) + ' ';
 
     iKlassChar := 'C';
-    if aElement.hasAttribute('klass') then iKlassChar := FLua.Get(['klasses',AnsiString(aElement.GetAttribute('klass')),'char']);
+    // A custom class may not be loaded now.
+    if aElement.hasAttribute('klass') then iKlassChar := FLua.Get(['klasses',AnsiString(aElement.GetAttribute('klass')),'char'], '?');
 
     iString += iKlassChar + '{L'+Padded(IntToStr(iLevel),3)+'}';
     iString += Padded(iKill,34);
@@ -718,7 +721,8 @@ var iChals     : TIntHashMap;
     if iChalIDX = 0 then
     begin
       PushLines( 0 );
-      if iDiff <> 0 then
+      // Pages 1-9 are difficulties, higher ones are challenges.
+      if iDiff in [1..9] then
         PushLines( iDiff );
     end
     else PushLines( iChalIDX + 10 );
