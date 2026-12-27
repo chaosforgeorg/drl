@@ -19,6 +19,7 @@ GHD#288 [fix] -- Audio - Shambler release in Hell's Armory is audible again
 GHD#288 [fix] -- Audio - all levers play the lever sound again
 GHJ#517 [fix] -- Game - splash immunity will still work against a wall hit on a neighbour tile
 GHJ#517 [fix] -- Visual - tiles changing to fluids will now remove decals on them
+GHJ#524 [fix] -- UI - uninstalled class or difficulty mods will no longer crash the game
 
 0.10.12
 GHJ#501 [new] -- Visual - blood splatter, blood decals
