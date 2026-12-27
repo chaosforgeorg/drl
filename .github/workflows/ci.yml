@@ -196,14 +196,25 @@ jobs:
           mkdir -p bin/data/drlhq/music bin/data/drlhq/sound
           mkdir -p bin/data/drllq/music bin/data/drllq/sound
 
-          unzip -q "$hq_archive" \
+          extract_zip() {
+            archive="$1"
+            target="$2"
+            shift 2
+            mkdir -p "$target"
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              # Windows tar supports ZIP files, while Git Bash may resolve tar to GNU tar.
+              "$SYSTEMROOT/System32/tar.exe" -xf "$archive" -C "$target" "$@"
+            else
+              unzip -q "$archive" "$@" -d "$target"
+            fi
+          }
+
+          extract_zip "$hq_archive" "$asset_dir/hq" \
             'drl-win-0109/data/drlhq/music/*' \
-            'drl-win-0109/data/drlhq/sound/*' \
-            -d "$asset_dir/hq"
-          unzip -q "$lq_archive" \
+            'drl-win-0109/data/drlhq/sound/*'
+          extract_zip "$lq_archive" "$asset_dir/lq" \
             'drl-win-0109-lq/data/drllq/music/*' \
-            'drl-win-0109-lq/data/drllq/sound/*' \
-            -d "$asset_dir/lq"
+            'drl-win-0109-lq/data/drllq/sound/*'
 
           cp -R "$asset_dir/hq/drl-win-0109/data/drlhq/music/." bin/data/drlhq/music/
           cp -R "$asset_dir/hq/drl-win-0109/data/drlhq/sound/." bin/data/drlhq/sound/
