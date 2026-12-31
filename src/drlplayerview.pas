@@ -995,11 +995,11 @@ begin
       '{!Bonuses}' );
     FCharacter[0].Push(
       Padded( '  ' + Padded('Movement', 8) + ' : {!' + Format('%.2f', [getMoveCost/(Speed*10.0)]) + '}s', 24 ) +
-      Padded( '    ' + Padded('Ranged', 8) + ' : {!' + toHitPercent(10+getToHit(Inv.Slot[efWeapon], False, False)) + '}', 24 ) +
+      Padded( '    ' + Padded('Ranged', 8) + ' : {!' + Iif( isAutoHit(Inv.Slot[efWeapon], False), '100%', toHitPercent(10+getToHit(Inv.Slot[efWeapon], False, False)) ) + '}', 24 ) +
       '    ' + Padded('Dodge', 9) + ' : {!' + BonusStr(iDodgeBonus) + '%}' );
     FCharacter[0].Push(
       Padded( '  ' + Padded(Iif(iMelee,'Attack','Fire'), 8) + ' : {!' + Format('%.2f', [getFireCost( False, iMelee )/(Speed*10.0)]) + '}s/' + IIf(canDualWield,'dualshot','shot'), 24 ) +
-      Padded( '    ' + Padded('Melee', 8) + ' : {!' + toHitPercent(12+getToHit(Inv.Slot[efWeapon], False, True)) + '}', 24 ) +
+      Padded( '    ' + Padded('Melee', 8) + ' : {!' + Iif( isAutoHit(Inv.Slot[efWeapon], True), '100%', toHitPercent(12+getToHit(Inv.Slot[efWeapon], False, True)) ) + '}', 24 ) +
       '    ' + Padded('Knockback', 9) + ' : {!' + IntToStr(iKnockMod) + '%}' );
     FCharacter[0].Push(
       '  ' + Padded('Reload', 8) + ' : {!' + Format('%.2f', [getReloadCost(Inv.Slot[efWeapon])/(Speed*10.0)]) + '}s' );

@@ -1,3 +1,6 @@
+0.10.14
+GHJ#528 [fix] -- UI - keys bound to game commands (e.g. quit) no longer trigger while typing text
+
 0.10.13
 GHJ#509 [new] -- Visual - new fullscreen and resolution handling
 GHJ#125 [new] -- UI - new settings option to use analog stick for menu navigation

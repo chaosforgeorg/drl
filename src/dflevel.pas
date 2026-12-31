@@ -1594,7 +1594,8 @@ var CellBeing : TBeing;
     MapEdge   : Boolean;
 begin
   if (where.x = MaxX) or (where.y = MaxY) or (where.x = 1) or (where.y = 1) then MapEdge := true else MapEdge := false;
-  if cellFlagSet( where, CF_BLOCKMOVE ) and ( ( not MapEdge ) or ( ( MapEdge ) and ( not GetLightFlag( where, LFPERMANENT ) ) ) ) or
+  // Impassable CF_CRITICAL cells (void) are not walls, there is nothing to flatten.
+  if cellFlagSet( where, CF_BLOCKMOVE ) and ( not cellFlagSet( where, CF_CRITICAL ) ) and ( ( not MapEdge ) or ( ( MapEdge ) and ( not GetLightFlag( where, LFPERMANENT ) ) ) ) or
     cellFlagSet( where, CF_CORPSE ) or
     cellFlagSet( where, CF_NUKABLE ) then
   if FData.Cells[ GetCell(where) ].destroyto = '' then

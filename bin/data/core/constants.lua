@@ -69,7 +69,7 @@ BF_INTUITED       = 18;
 
 
 BF_NOMELEE      = 21;
-
+BF_MELEEAUTOHIT = 22;
 BF_MAXDAMAGE    = 23;
 BF_SESSILE      = 24;
 

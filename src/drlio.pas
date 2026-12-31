@@ -1496,6 +1496,8 @@ begin
   if aEvent.EType = VEVENT_KEYDOWN then
   begin
     FKeyCode := IOKeyEventToIOKeyCode( aEvent.Key );
+    // Keys typed into a text field are not game commands.
+    if FIODriver.TextInput then Exit( inherited EventToUIInput( aEvent ) );
     iAction := FGameBindings.ResolveKey( FKeyCode );
     if ( iAction >= Ord( Low( TInputKey ) ) ) and
        ( iAction <= Ord( High( TInputKey ) ) ) then

@@ -70,6 +70,7 @@ TBeing = class(TThing,IPathQuery)
     function getDodgeMod : LongInt;
     function getKnockMod : LongInt;
     function getToHit( aItem : TItem; aAltFire : Boolean; aIsMelee : Boolean ) : Integer;
+    function isAutoHit( aItem : TItem; aIsMelee : Boolean ) : Boolean;
     function getToDam( aItem : TItem; aAltFire : Boolean; aIsMelee : Boolean ) : Integer;
     function canDualWield : boolean;
     function canDualWieldMelee : boolean;
@@ -1860,8 +1861,7 @@ begin
     if not aWeapon.CallHookCheck( Hook_OnFire, [Self, True, False] ) then Exit( False );
   if not CallHookCheck( Hook_OnFire, [aWeapon, True, False] ) then Exit( False );
 
-  if not ( BF_AUTOHIT in FFlags ) then
-  if ( aWeapon = nil ) or ( not aWeapon.Flags[ IF_AUTOHIT ] ) then
+  if not isAutoHit( aWeapon, True ) then
     if Roll( iGameRNG, 12 + iToHit ) < 0 then
     begin
       if IsPlayer then iResult := ' miss ' else iResult := ' misses ';
@@ -2175,8 +2175,7 @@ begin
   if (iWeapon = nil) or (iWeapon.isMelee) then
   begin
     if Distance( FPosition, aBeing.Position ) > 1 then Exit( 0 );
-    if ( BF_AUTOHIT in FFlags )
-      or ( ( iWeapon <> nil ) and iWeapon.Flags[ IF_AUTOHIT ] ) then Exit( 100 );
+    if isAutoHit( iWeapon, True ) then Exit( 100 );
     iToHit := getToHit( iWeapon, False, True ) - aBeing.GetBonus( Hook_getDefenceBonus, [True] );
     Exit( toHitToChance( 12 + iToHit ) );
   end;
@@ -2727,6 +2726,13 @@ begin
   end;
   if not isPlayer then
     getToHit += TLevel(Parent).AccuracyBonus;
+end;
+
+function TBeing.isAutoHit( aItem : TItem; aIsMelee : Boolean ) : Boolean;
+begin
+  if BF_AUTOHIT in FFlags then Exit( True );
+  if aIsMelee and ( BF_MELEEAUTOHIT in FFlags ) then Exit( True );
+  Exit( ( aItem <> nil ) and ( aItem.isMelee = aIsMelee ) and aItem.Flags[ IF_AUTOHIT ] );
 end;
 
 function TBeing.getToDam(aItem : TItem; aAltFire : Boolean; aIsMelee : Boolean) : Integer;
